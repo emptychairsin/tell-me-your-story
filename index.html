@@ -390,10 +390,10 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
   }
 
   // ---------- 쪽지 (DOM, 손을 따라다님) ----------
-  const note = { x: 0, y: 0, s: 1, a: 1 };  // x,y = 쪽지 오른쪽 가운데 (화면 px)
+  const note = { x: 0, y: 0, s: 1, a: 1, r: 0 };  // x,y = 쪽지 오른쪽 가운데 (화면 px)
   function placeNote() {
     const w = noteEl.offsetWidth, h = noteEl.offsetHeight;
-    noteEl.style.transform = `translate(${note.x - w}px, ${note.y - h / 2}px) scale(${note.s})`;
+    noteEl.style.transform = `translate(${note.x - w}px, ${note.y - h / 2}px) rotate(${note.r}deg) scale(${note.s})`;
     noteEl.style.opacity = note.a;
   }
 
@@ -491,6 +491,26 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
       if (st > 4.0 && !tracks.gulp) { tracks.gulp = true; showChomp('꿀꺽'); addChat(); }
       if (st > 4.4 && !tracks.taste) { tracks.taste = true; showTaste(); }
       if (st > 8.4) { face.happy = false; bubble.classList.remove('show'); go('sink'); }
+    } else if (scene === 'spit') {    // 장난 글: 한 입 물었다가 퉤
+      const mp = mouthPoint(), hp = holdPoint();
+      const seg = (a, b) => ease(c01((st - a) / (b - a)));
+      face.happy = false;
+      if (st < .45) face.o = lerp(0, 10, seg(0, .4));
+      else if (st < .6) face.o = lerp(10, 0, seg(.45, .6));
+      else if (st < 1.5) { face.o = st < 1.1 ? 2 * Math.abs(Math.sin((st - .6) * Math.PI * 2)) : 0; face.brow = 1; face.lx = 0; face.ly = 0; }
+      else if (st < 1.75) face.o = lerp(0, 9, seg(1.5, 1.65));
+      else face.o = lerp(9, 0, seg(1.8, 2.0));
+      if (st < .6) { const k = seg(.15, .5); hand.x = lerp(hp.x, mp.x, k); hand.y = lerp(hp.y, mp.y, k); notePin(); }
+      else { const k = seg(.6, 1.2); hand.pinch = 1 - k; hand.x = lerp(mp.x, GW + 26, k); hand.y = lerp(mp.y, GH + 30, k); if (st > 1.2) hand.on = false; }
+      if (st > .55 && st < 1.6 && !noteEl.hidden) note.a = 1;           // 입에 문 채로
+      if (st > .9 && !tracks.huh) { tracks.huh = true; showChomp('...?'); }
+      if (st > 1.6) {                                                   // 퉤!
+        if (!tracks.ptoo) { tracks.ptoo = true; showChomp('퉤!'); addChat('ㅋㅋㅋㅋ 뱉었다'); tracks.vx = -900; tracks.vy = -700; }
+        tracks.vy += 1400 * dt; note.x += tracks.vx * dt; note.y += tracks.vy * dt; note.r = (note.r || 0) - 540 * dt;
+        if (note.y > innerHeight + 200) noteEl.hidden = true;
+      }
+      if (st > 2.3 && !tracks.taste) { tracks.taste = true; showTaste(); }
+      if (st > 6.4) { face.brow = 0; bubble.classList.remove('show'); go('sink'); }
     } else if (scene === 'sink') {
       faceY = lerp(tracks.fy, GH + 6, ease(c01(st / .8)));
       studioA = 1 - c01((st - .3) / .5);
@@ -578,17 +598,33 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     { look: '오호, 이거 꽤 묵직한데? 손목 나갈 뻔.', say: '이렇게 무거운 걸 들고 다녔으면 어깨 아팠겠다. 너무 잘하고 싶어서 그런 거 다 알아. 근데 너 지금도 충분히 잘하고 있어. 진짜로. 거인은 거짓말 안 해, 배고플 때 빼고.', big: '저 하늘 별빛은 수천 년 전에 출발한 거래. 그 별 입장에선 네 이번 주는 눈 한 번 깜빡할 사이야. 깜빡하는 동안 고민하기엔 아깝잖아.', taste: '짭짤하고 든든하다. 밥 한 공기 뚝딱할 맛. 이런 고민 하는 사람은 결국 잘 되더라.', stars: 4, title: '묵직한', chat: ['손목 나갈 뻔 ㅋㅋㅋ', '배고플 때 빼고 ㅋㅋ', '너 잘하고 있어 저장함', '별점 4개면 맛집이네'] },
     { look: '음... 그렇구나. 아이고야.', say: '그런 마음 드는 거 하나도 이상한 거 아니야. 다들 겉으로 멀쩡한 척하는 거지 속은 다 너랑 비슷해. 일단 물 한 잔 마시고, 걱정되는 걸 종이에 다 적어서 나한테 또 줘. 배 안 불러.', big: '바다는 하루에 파도를 수만 번 치는데 똑같은 파도가 한 번도 없대. 오늘 네 고민도 그 파도 하나야. 철썩하고 지나가.', taste: '첫맛은 좀 쓴데 끝맛이 은근 달아. 다 먹고 나니까 괜찮은 고민이었네.', stars: 3, title: '쌉쌀한', chat: ['배 안 불러 ㅋㅋㅋ 귀여움', '물 마시고 왔어요', '철썩 지나가라', '우리 다 비슷하구나'] }
   ];
+  const JOKES = [
+    { type: 'joke', look: '킁킁... 이건 고민 냄새가 안 나는데?', say: '야, 이거 그냥 손가락이 키보드 위에서 춤춘 거잖아. 거인 눈은 못 속여.', big: '진짜 고민 생기면 다시 와. 그땐 꼭꼭 씹어 먹어줄게.', taste: '퉤! 아무 맛도 안 나. 이건 고민이 아니라 공기잖아.', stars: 0, title: '장난', chat: ['들켰다 ㅋㅋㅋ', '거인님 눈썰미 무엇', '공기 먹방 ㅋㅋ', '진짜 고민 가져와라'] },
+    { type: 'joke', look: '음? 이게 다야? 흔들어도 아무것도 안 나오네.', say: '고민인 줄 알고 침 고였는데 빈 쪽지네. 배고픈 거인 놀리면 못써.', big: '괜찮아, 고민 없는 날도 있는 거지. 그런 날은 그냥 푹 쉬어.', taste: '퉤! 종이 맛만 나. 다음엔 속 꽉 찬 걸로 부탁해.', stars: 0, title: '빈 쪽지', chat: ['빈 쪽지 ㅋㅋㅋㅋ', '거인님 실망한 표정 봐', '고민 없는 날 부럽다', '퉤 소리 찰지다'] }
+  ];
+  function looksLikeNonsense(t) {
+    const c = t.replace(/\s+/g, '');
+    if (c.length < 3) return true;
+    if (/^[ㄱ-ㅎㅏ-ㅣ.,!?~ㅋㅎ0-9]+$/.test(c)) return true;          // 자음 모음, ㅋㅋ, 숫자만
+    if (/^[a-z]+$/i.test(c) && !/[aeiou]{1}/i.test(c.slice(0, 4))) return true;  // asdf 같은 막 친 글자
+    if (/(.)\1{4,}/.test(c)) return true;                             // 같은 글자 반복
+    return false;
+  }
   async function askGiant(text) {
+    if (looksLikeNonsense(text)) { await sleep(1200); return JOKES[Math.floor(Math.random() * JOKES.length)]; }
     const prompt = `너는 대나무숲에 수천 년 동안 산 덩치 크고 먹보인 거인이야. 사람이 고민 쪽지를 건네면 집어 들고 쳐다본 뒤, 자기 생각을 말하고, 세상이 얼마나 넓은지 알려주고, 쪽지를 먹은 다음 고민의 맛을 음식 리뷰처럼 평가해.
 말투: 반말. 웃기면서도 진짜 위로가 되게. 과장되고 능청스러운 먹보 거인 캐릭터로 피식 웃게 만들되, 사람을 놀리거나 고민을 비웃지는 마. 웃음 뒤에 "너 잘하고 있어" 같은 든든한 한마디가 꼭 있어야 해. 이모지와 가운뎃점은 쓰지 마.
+먼저 이 글이 진짜 고민인지 판단해. 고민, 걱정, 속상함, 스트레스, 하소연이면 진짜 고민이야. 아무 의미 없는 글자(ㅁㄴㅇㄹ, asdf), 단순 인사나 테스트(안녕, 테스트, ㅋㅋㅋ), 뜬금없는 질문이나 장난(오늘 점심 뭐 먹지 같은 가벼운 말 제외하고, 1+1은?, 노래 추천해줘), 거인에게 하는 욕이나 시비는 고민이 아니야. 애매하면 진짜 고민으로 쳐.
 아래 JSON 형식으로만 답해:
-{"look": "쪽지를 쳐다보며 하는 짧은 혼잣말. 25자 이내. 고민 내용을 살짝 짚으면서 웃기게 (예: 킁킁, 이거 시험 냄새 나는데?)",
+{"type": "worry 또는 joke",
+ "look": "쪽지를 쳐다보며 하는 짧은 혼잣말. 25자 이내. 고민 내용을 살짝 짚으면서 웃기게 (예: 킁킁, 이거 시험 냄새 나는데?)",
  "say": "이 고민에 대한 거인의 생각 2~3문장. 고민의 구체적인 내용을 짚어 마음을 알아주고, 기 살려주는 말과 바로 해볼 만한 작은 행동 하나를 능청스럽게 던져",
  "big": "세상은 넓고 이 고민은 그 안에서 작은 일이라는 걸 느끼게 하는 1~2문장. 우주, 별, 바다, 산, 대나무숲, 수천 년 산 거인의 기억, 개미, 계절 같은 것 중 이 고민에 어울리는 비유를 골라 매번 새롭게. 끝에 살짝 웃긴 반전 하나",
  "taste": "먹고 난 뒤 고민 맛 평가 한 문장. 맛(짭짤, 달달, 매콤, 쌉쌀, 덜 익음 등)과 식감을 고민 내용에 빗대고, 마지막엔 응원으로 끝내. 40자 이내",
  "stars": 1~5 사이 정수. 맛 별점,
  "title": "먹방 제목에 들어갈 고민 요약 2~8자 (예: 시험 3일 전, 짝사랑, 월요병)",
  "chat": ["먹방 시청자 채팅 4개. 이 고민과 거인의 먹방에 반응하는 웃기고 따뜻한 짧은 댓글, 각 20자 이내"]}
+type이 joke면: look은 "킁킁... 이건 고민 냄새가 안 나는데?" 같은 의심, say는 장난인 걸 알아챈 거인의 능청스러운 핀잔 1~2문장(기분 나쁘지 않게, 웃기게), big은 "진짜 고민 생기면 다시 와. 그땐 꼭꼭 씹어 먹어줄게." 같은 말, taste는 한 입 물었다 뱉은 소감(예: 퉤! 아무 맛도 안 나. 이건 고민이 아니라 공기잖아), stars는 0, title은 "장난", chat은 장난을 들킨 상황에 웃는 댓글.
 단, 고민에 자해, 자살, 폭력 피해처럼 위험한 내용이 있으면 장난과 맛 평가 농담은 하지 마. 진지하고 다정하게 공감하고, big에는 "너는 이 넓은 세상에 하나뿐이야" 같은 말과 함께 자살예방 상담전화 109(24시간)나 믿을 만한 사람에게 지금 꼭 이야기하라고 권해. chat은 "같이 있어줄게요", "진짜 힘내요" 같은 응원으로만. 이때 taste는 "혼자 들기엔 너무 무거웠겠다. 같이 나눠 들자." 같은 말로, stars는 0.
 
 고민: ${text}`;
@@ -617,14 +653,15 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     await typeInto(sayEl, String(a.say || ''));
     await sleep(500);
     await typeInto(bigEl, String(a.big || ''), 30);
+    eatBtn.textContent = a.type === 'joke' ? '먹어봐 그래도' : '꿀꺽 먹어줘';
     eatBtn.hidden = false; eatBtn.focus({ preventScroll: true });
   }
 
   eatBtn.addEventListener('click', () => {
     eatBtn.hidden = true;
     bubble.classList.remove('show');
-    Object.assign(tracks, { gulp: false, taste: false, wang: false, wang2: false, bite1: false, bite2: false, lastHit: -1 });
-    go('eat');
+    Object.assign(tracks, { gulp: false, taste: false, wang: false, wang2: false, bite1: false, bite2: false, lastHit: -1, huh: false, ptoo: false });
+    go(lastAnswer && lastAnswer.type === 'joke' ? 'spit' : 'eat');
   });
 
   let lastAnswer = null;
@@ -640,8 +677,9 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
   }
   function backToIntro() {
     sub.innerHTML = '';
-    const b = document.createElement('span'); b.className = 'back'; b.textContent = '냠. 다 먹었어.';
-    sub.append(b, document.createTextNode('또 있으면 말해봐. 배 안 불러.'));
+    const b = document.createElement('span'); b.className = 'back'; const joke = lastAnswer && lastAnswer.type === 'joke';
+    b.textContent = joke ? '퉤. 그건 고민이 아니잖아.' : '냠. 다 먹었어.';
+    sub.append(b, document.createTextNode(joke ? '진짜 고민 생기면 말해봐. 배고파.' : '또 있으면 말해봐. 배 안 불러.'));
     intro.classList.remove('away');
     busy = false;
     ta.focus({ preventScroll: true });
@@ -655,7 +693,7 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
 
     // 입력칸 자리에 쪽지가 남음
     const r = ta.getBoundingClientRect();
-    noteEl.textContent = text; noteEl.hidden = false; noteEl.style.clipPath = '';
+    noteEl.textContent = text; noteEl.hidden = false; noteEl.style.clipPath = ''; note.r = 0;
     tracks.live = false; tracks.unlive = false; chatQueue = [];
     const w = noteEl.offsetWidth;
     note.x = r.left + r.width / 2 + w / 2; note.y = r.top + r.height / 2; note.s = 1; note.a = 1;
