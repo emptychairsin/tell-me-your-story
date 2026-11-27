@@ -218,7 +218,7 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     pants: '#4a5d7a', pantsL: '#5f7495', pantsS: '#384863', button: '#d9b44a',
     hair: '#3a2418', hairL: '#5a3a26', stubble: '#c08a66',
     mouth: '#2a0f12', tongue: '#b4505a', tooth: '#f1ecd8', white: '#f4f1e6',
-    leaf: '#6f9d4a', leafD: '#4b7434', wood: '#c9955a',
+    leaf: '#6f9d4a', leafD: '#4b7434', tee: '#1f1f1f', teeL: '#383836', teeS: '#141414', cap: '#1b1b1b', capL: '#3a3a38', capS: '#0e0e0e', wood: '#c9955a',
     wall: '#46433f', wallLine: '#3d3a37', table: '#9a6a3e', tableL: '#b9844f', tableD: '#6e4728',
     dumpG: '#b7cc98', dumpGL: '#5f7a4c', dumpO: '#e7ab66', dumpOL: '#9a5a2a'
   };
@@ -252,23 +252,19 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
   }
   const headRow = (y, dy, hw, col) => { if (hw > 0) px(64 - hw, y + dy, hw * 2, 1, col); };
 
-  const face = { o: 0, lx: 1, ly: 0, brow: 0, blink: 0, chew: false };
+  const face = { o: 0, lx: 1, ly: 0, brow: 0, blink: 0, chew: false, happy: false };
 
   function drawGiant() {
     const o = Math.round(face.o), bob = 0;
-    // 목과 몸 (화면 아래로 이어짐)
+    // 목과 몸: 넉넉한 검은 반팔 티 (화면 아래로 이어짐)
     px(54, 46, 20, 12, C.out); px(55, 46, 18, 12, C.skinS);
-    px(14, 54, 100, 200, C.out); px(12, 58, 104, 200, C.out);
-    px(15, 55, 98, 200, C.shirt); px(13, 59, 102, 200, C.shirt);
-    px(15, 55, 98, 1, C.shirtL);
-    px(52, 55, 24, 6, C.skin); px(55, 61, 18, 3, C.skin); px(58, 64, 12, 2, C.skin);
-    px(30, 68, 3, 2, C.shirtS); px(96, 76, 2, 3, C.shirtS);
-    px(44, 74, 40, 200, C.out); px(45, 75, 38, 200, C.pants); px(45, 75, 38, 1, C.pantsL);
-    px(56, 80, 16, 7, C.pantsS); px(57, 81, 14, 5, C.pants);
-    px(45, 55, 6, 20, C.out); px(46, 55, 4, 20, C.pants);
-    px(77, 55, 6, 20, C.out); px(78, 55, 4, 20, C.pants);
-    px(46, 73, 4, 3, C.button); px(78, 73, 4, 3, C.button);
-
+    px(12, 55, 104, 200, C.out); px(10, 60, 108, 200, C.out);
+    px(13, 56, 102, 200, C.tee); px(11, 61, 106, 200, C.tee);
+    px(13, 56, 102, 1, C.teeL);
+    px(53, 55, 22, 4, C.skin); px(56, 59, 16, 2, C.skin);        // 둥근 목둘레
+    px(52, 55, 1, 4, C.teeL); px(75, 55, 1, 4, C.teeL); px(53, 59, 3, 1, C.teeL); px(72, 59, 3, 1, C.teeL); px(56, 61, 16, 1, C.teeL);
+    px(28, 70, 1, 30, C.teeS); px(100, 70, 1, 30, C.teeS);        // 옷 주름
+    px(40, 84, 10, 1, C.teeS); px(80, 90, 8, 1, C.teeS);
     // 머리 윗부분
     for (let y = HT - 1; y < SPLIT; y++) headRow(y, bob, headHalf(Math.max(y, HT)) + 1, C.out);
     for (let y = HT; y < SPLIT; y++) headRow(y, bob, headHalf(y), C.skin);
@@ -277,22 +273,31 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     for (let y = SPLIT; y <= HB + 1; y++) headRow(y, bob + o, headHalf(Math.min(y, HB)) + 1, C.out);
     for (let y = SPLIT; y <= HB; y++) headRow(y, bob + o, headHalf(y), C.skin);
     for (let y = SPLIT + 2; y <= HB - 1; y += 2)
-      for (let x = 48 + (y % 4); x < 80; x += 4) px(x, y + o, 1, 1, C.stubble);
+      for (let x = 50 + (y % 4); x < 78; x += 6) px(x, y + o, 1, 1, C.stubble);
     // 귀
     px(43, 26, 4, 8, C.out); px(44, 27, 3, 6, C.skinS);
     px(81, 26, 4, 8, C.out); px(81, 27, 3, 6, C.skinS);
-    // 머리카락
-    const spikes = [[42,6],[46,3],[50,5],[54,1],[58,4],[62,0],[66,3],[70,1],[74,4],[78,2],[82,6]];
-    spikes.forEach(([x, h]) => px(x - 1, 8 + h, 6, 14 - h, C.out));
-    spikes.forEach(([x, h]) => { px(x, 9 + h, 4, 12 - h, C.hair); px(x + 1, 9 + h, 1, 3, C.hairL); });
-    px(44, 18, 40, 4, C.hair); px(45, 22, 3, 8, C.hair); px(80, 22, 3, 8, C.hair);
-    px(52, 21, 6, 2, C.hair); px(64, 21, 8, 2, C.hair);
-    px(70, 6, 4, 1, C.leaf); px(72, 5, 4, 1, C.leaf); px(69, 7, 2, 1, C.leafD);
+    // 짧은 옆머리
+    px(44, 20, 4, 10, C.hair); px(80, 20, 4, 10, C.hair);
+    px(44, 30, 2, 2, C.hair); px(82, 30, 2, 2, C.hair);
+    // 검은 야구모자 (둥근 크라운 + 앞챙)
+    const capRows = [[10, 11], [11, 15], [12, 17], [13, 18], [14, 19], [15, 19], [16, 20], [17, 20], [18, 20], [19, 20]];
+    capRows.forEach(([y, hw]) => px(64 - hw - 1, y - 1, hw * 2 + 2, 2, C.out));
+    capRows.forEach(([y, hw]) => px(64 - hw, y, hw * 2, 1, C.cap));
+    px(52, 11, 9, 1, C.capL); px(49, 12, 6, 1, C.capL); px(47, 13, 4, 1, C.capL);
+    px(63, 10, 2, 10, C.capS);                                   // 모자 이음선
+    px(62, 8, 4, 2, C.out); px(63, 8, 2, 1, C.capL);              // 꼭지 단추
+    px(41, 19, 46, 4, C.out); px(39, 20, 2, 2, C.out); px(87, 20, 2, 2, C.out);
+    px(42, 20, 44, 2, C.capS); px(44, 20, 40, 1, C.capL);         // 챙
+    px(70, 6, 4, 1, C.leaf); px(72, 5, 4, 1, C.leaf); px(69, 7, 2, 1, C.leafD); // 대나무 잎
     // 눈썹 (갸웃할 때 한쪽이 올라감)
     const b = Math.round(face.brow);
-    px(51, 24 - b, 9, 3, C.hair); px(68, 24 - b * 2, 9, 3, C.hair);
+    px(51, 25 - b, 8, 2, C.hair); px(69, 25 - b * 2, 8, 2, C.hair);
     // 눈: 흰자 + 움직이는 눈동자
-    if (face.blink > 0) { px(52, 29, 6, 1, C.out); px(70, 29, 6, 1, C.out); }
+    if (face.happy) {   // 맛있어서 눈웃음
+      px(52, 29, 1, 1, C.out); px(53, 28, 4, 1, C.out); px(57, 29, 1, 1, C.out);
+      px(70, 29, 1, 1, C.out); px(71, 28, 4, 1, C.out); px(75, 29, 1, 1, C.out);
+    } else if (face.blink > 0) { px(52, 29, 6, 1, C.out); px(70, 29, 6, 1, C.out); }
     else {
       px(52, 27, 6, 4, C.white); px(70, 27, 6, 4, C.white);
       const lx = Math.round(face.lx), ly = Math.round(face.ly);
@@ -371,6 +376,8 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     const top = GH - 12;
     px(0, top, GW, 14, C.tableD); px(0, top, GW, 3, C.table); px(0, top, GW, 1, C.tableL);
     for (let x = 3; x < GW; x += 9) px(x, top + 6, 4, 1, C.table);
+    // 간장 종지
+    px(Math.round(GW / 2) - 12, top - 3, 9, 4, '#24160f'); px(Math.round(GW / 2) - 11, top - 3, 7, 3, '#f1ecd8'); px(Math.round(GW / 2) - 10, top - 3, 5, 1, '#5a2e14');
     // 다른 사람들의 고민 만두 (가운데는 비워둠)
     const mid = GW / 2;
     for (let row = 0; row < 2; row++)
@@ -406,8 +413,8 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
   const c01 = k => Math.max(0, Math.min(1, k));
   let scene = 'idle', st = 0, faceY = 999, faceOn = false;
   const tracks = {};   // 장면 시작 시 위치 기억
-  const finalFaceY = () => GH - 66;              // 턱 아래로 쪽지 들 자리를 남김
-  const holdPoint = () => ({ x: GW / 2 + 15, y: finalFaceY() + 55 });   // 턱 아래에서 쪽지를 들고 봄
+  const finalFaceY = () => GH - 72;              // 턱 아래로 쪽지 들 자리를 남김
+  const holdPoint = () => ({ x: GW / 2 + 15, y: finalFaceY() + 61 });   // 턱 아래에서 쪽지를 들고 봄
   const mouthPoint = () => ({ x: GW / 2 + 9, y: finalFaceY() + SPLIT + 5 });
   let nextBlink = 2;
 
@@ -464,6 +471,7 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
       else { face.chew = false; face.o = 0; }
       // 눈: 먹을 땐 쪽지, 씹을 땐 카메라
       const chewing = (st > .6 && st < 1.95) || (st > 2.6 && st < 3.9);
+      face.happy = chewing || (st > 4.0 && st < 5.2);
       face.lx = chewing ? 1 : 2; face.ly = chewing ? 0 : 1;
       // 젓가락
       let x = hp.x, y = hp.y;
@@ -482,7 +490,7 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
       if (!noteEl.hidden) notePin();
       if (st > 4.0 && !tracks.gulp) { tracks.gulp = true; showChomp('꿀꺽'); addChat(); }
       if (st > 4.4 && !tracks.taste) { tracks.taste = true; showTaste(); }
-      if (st > 8.4) { bubble.classList.remove('show'); go('sink'); }
+      if (st > 8.4) { face.happy = false; bubble.classList.remove('show'); go('sink'); }
     } else if (scene === 'sink') {
       faceY = lerp(tracks.fy, GH + 6, ease(c01(st / .8)));
       studioA = 1 - c01((st - .3) / .5);
