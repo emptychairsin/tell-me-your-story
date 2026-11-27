@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>고민 먹는 거인</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("PretendardVariable.woff2") format("woff2-variations");
+}
+/* 레이아웃: 깨끗한 연회색 한 화면. 가운데 큰 영문 제목과 쪽지 입력칸, 건네면 화면 전체가 거인 무대가 됨. 연회색 단일 테마 */
+:root {
+  --bg: #ebebe9;
+  --paper: #fbfbfa;
+  --ink: #1d1d1c;
+  --muted: #7c7c79;
+  --line: #d3d3d0;
+  --note: #f6f3e8;
+  --font: "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; background: var(--bg); color: var(--ink); }
+body { font-family: var(--font); font-size: 15px; line-height: 1.6; overflow-x: hidden; }
+
+.intro {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  padding-block: 48px;
+  transition: opacity .35s, transform .35s;
+}
+.intro.away { opacity: 0; transform: translateY(-12px); pointer-events: none; }
+.brand { font-size: 11px; font-weight: 600; letter-spacing: .24em; color: var(--muted); }
+h1 {
+  margin: 0;
+  font-size: clamp(44px, 12vw, 88px);
+  font-weight: 900;
+  line-height: .95;
+  letter-spacing: -.035em;
+}
+.sub { margin: 0; font-size: 18px; color: var(--muted); font-weight: 500; }
+.sub .back { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+form { display: flex; flex-direction: column; gap: 10px; }
+textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: none;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+textarea::placeholder { color: #a5a5a1; }
+textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.hint { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.hint kbd { font: inherit; font-weight: 600; color: var(--ink); }
+.send {
+  font: inherit; font-weight: 700; font-size: 14px;
+  background: var(--ink); color: var(--paper);
+  border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer;
+}
+.privacy { margin: 0; font-size: 12px; color: var(--muted); }
+
+#stage {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+.note {
+  position: fixed; left: 0; top: 0;
+  z-index: 6;
+  width: min(320px, calc(100vw - 48px));
+  max-height: 160px;
+  overflow: hidden;
+  background: var(--note);
+  color: #2a2a24;
+  font-size: 15px;
+  line-height: 1.55;
+  padding: 14px 16px;
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.12);
+  transform-origin: 100% 50%;
+  pointer-events: none;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.bubble {
+  position: fixed;
+  z-index: 7;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 32px));
+  background: var(--paper);
+  border-radius: 20px;
+  padding: 20px 22px 18px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.12);
+  display: flex; flex-direction: column; gap: 10px;
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+}
+.bubble.show { opacity: 1; pointer-events: auto; }
+.bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -13px; margin-left: -13px;
+  border: 13px solid transparent; border-bottom: 0; border-top-color: var(--paper);
+}
+.bubble p { margin: 0; }
+.look { font-size: 15px; color: var(--muted); font-weight: 600; }
+.say { font-size: 17px; line-height: 1.65; }
+.big { font-size: 20px; line-height: 1.5; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+.eat {
+  align-self: flex-end;
+  font: inherit; font-weight: 700; font-size: 15px;
+  background: var(--ink); color: var(--paper);
+  border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer;
+}
+.chomp {
+  position: fixed; z-index: 7; left: 50%; transform: translate(-50%, 0);
+  font-size: clamp(28px, 7vw, 44px); font-weight: 900; color: var(--ink);
+  opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.chomp.show { opacity: 1; transform: translate(-50%, -8px); }
+.dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@media (prefers-reduced-motion: reduce) { .dots::after { animation: none; content: "..."; } .intro { transition: none; } }
+</style>
+</head>
+<body>
+
+<main class="intro" id="intro">
+  <span class="brand">EMPTY CHAIR</span>
+  <h1>TELL ME<br>YOUR STORY</h1>
+  <p class="sub" id="sub">네 고민을 말해봐.</p>
+  <form id="form">
+    <label for="worry" class="brand" style="letter-spacing:.08em">고민 쪽지</label>
+    <textarea id="worry" maxlength="300" placeholder="예) 시험이 3일 남았는데 아직 한 챕터도 못 봤어"></textarea>
+    <div class="hint">
+      <span><kbd>Enter</kbd> 건네기, <kbd>Shift + Enter</kbd> 줄바꿈</span>
+      <button type="submit" class="send" id="send">건네기</button>
+    </div>
+  </form>
+  <p class="privacy">적은 고민은 어디에도 저장되지 않아요. 답을 만들 때만 AI가 잠깐 읽고 사라져요.</p>
+</main>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="note" id="note" hidden></div>
+<section class="bubble" id="bubble" aria-live="polite">
+  <p class="look" id="look"></p>
+  <p class="say" id="say"></p>
+  <p class="big" id="big"></p>
+  <button type="button" class="eat" id="eat" hidden>꿀꺽 먹어줘</button>
+</section>
+<div class="chomp" id="chomp">꿀꺽</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cv = $('stage'), ctx = cv.getContext('2d');
+  const intro = $('intro'), form = $('form'), ta = $('worry'), sub = $('sub');
+  const noteEl = $('note'), bubble = $('bubble'), lookEl = $('look'), sayEl = $('say'), bigEl = $('big'), eatBtn = $('eat'), chompEl = $('chomp');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const C = {
+    out: '#24160f', skin: '#e0a77a', skinS: '#c3825a', skinL: '#ecbf98', cheek: '#d9846e',
+    shirt: '#d8cfb4', shirtL: '#e8e1cb', shirtS: '#b8ae90',
+    pants: '#4a5d7a', pantsL: '#5f7495', pantsS: '#384863', button: '#d9b44a',
+    hair: '#3a2418', hairL: '#5a3a26', stubble: '#c08a66',
+    mouth: '#2a0f12', tongue: '#b4505a', tooth: '#f1ecd8', white: '#f4f1e6',
+    leaf: '#6f9d4a', leafD: '#4b7434'
+  };
+
+  // ---------- 화면 크기와 픽셀 단위 ----------
+  let P = 8, S = 8, GW = 100, GH = 100, dpr = 1;
+  function resize() {
+    const vw = innerWidth, vh = innerHeight;
+    dpr = window.devicePixelRatio || 1;
+    P = Math.max(4, Math.floor(Math.min(vw * .78, 520, vh * .46) / 44));
+    S = P * dpr;
+    GW = Math.ceil(vw / P); GH = Math.ceil(vh / P);
+    cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+  }
+  resize(); addEventListener('resize', resize);
+
+  let OX = 0, OY = 0;   // 거인 머리 기준 좌표 (논리 픽셀)
+  const px = (x, y, w, h, c) => {
+    const x0 = Math.round((x + OX) * S), y0 = Math.round((y + OY) * S);
+    const x1 = Math.round((x + OX + w) * S), y1 = Math.round((y + OY + h) * S);
+    ctx.fillStyle = c; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  };
+
+  // ---------- 거인 얼굴 ----------
+  const HT = 14, HB = 50, SPLIT = 40;
+  function headHalf(y) {
+    if (y < HT || y > HB) return -1;
+    const d = Math.min(y - HT, HB - y);
+    const cut = [6, 4, 2, 1, 1][d] ?? 0;
+    return 18 + (y >= 34 ? 1 : 0) - cut;
+  }
+  const headRow = (y, dy, hw, col) => { if (hw > 0) px(64 - hw, y + dy, hw * 2, 1, col); };
+
+  const face = { o: 0, lx: 1, ly: 0, brow: 0, blink: 0, chew: false };
+
+  function drawGiant() {
+    const o = Math.round(face.o), bob = 0;
+    // 목과 몸 (화면 아래로 이어짐)
+    px(54, 46, 20, 12, C.out); px(55, 46, 18, 12, C.skinS);
+    px(14, 54, 100, 200, C.out); px(12, 58, 104, 200, C.out);
+    px(15, 55, 98, 200, C.shirt); px(13, 59, 102, 200, C.shirt);
+    px(15, 55, 98, 1, C.shirtL);
+    px(52, 55, 24, 6, C.skin); px(55, 61, 18, 3, C.skin); px(58, 64, 12, 2, C.skin);
+    px(30, 68, 3, 2, C.shirtS); px(96, 76, 2, 3, C.shirtS);
+    px(44, 74, 40, 200, C.out); px(45, 75, 38, 200, C.pants); px(45, 75, 38, 1, C.pantsL);
+    px(56, 80, 16, 7, C.pantsS); px(57, 81, 14, 5, C.pants);
+    px(45, 55, 6, 20, C.out); px(46, 55, 4, 20, C.pants);
+    px(77, 55, 6, 20, C.out); px(78, 55, 4, 20, C.pants);
+    px(46, 73, 4, 3, C.button); px(78, 73, 4, 3, C.button);
+
+    // 머리 윗부분
+    for (let y = HT - 1; y < SPLIT; y++) headRow(y, bob, headHalf(Math.max(y, HT)) + 1, C.out);
+    for (let y = HT; y < SPLIT; y++) headRow(y, bob, headHalf(y), C.skin);
+    const hwS = headHalf(SPLIT);
+    for (let i = 0; i < o; i++) { headRow(SPLIT + i, bob, hwS + 1, C.out); headRow(SPLIT + i, bob, hwS, C.skin); }
+    for (let y = SPLIT; y <= HB + 1; y++) headRow(y, bob + o, headHalf(Math.min(y, HB)) + 1, C.out);
+    for (let y = SPLIT; y <= HB; y++) headRow(y, bob + o, headHalf(y), C.skin);
+    for (let y = SPLIT + 2; y <= HB - 1; y += 2)
+      for (let x = 48 + (y % 4); x < 80; x += 4) px(x, y + o, 1, 1, C.stubble);
+    // 귀
+    px(43, 26, 4, 8, C.out); px(44, 27, 3, 6, C.skinS);
+    px(81, 26, 4, 8, C.out); px(81, 27, 3, 6, C.skinS);
+    // 머리카락
+    const spikes = [[42,6],[46,3],[50,5],[54,1],[58,4],[62,0],[66,3],[70,1],[74,4],[78,2],[82,6]];
+    spikes.forEach(([x, h]) => px(x - 1, 8 + h, 6, 14 - h, C.out));
+    spikes.forEach(([x, h]) => { px(x, 9 + h, 4, 12 - h, C.hair); px(x + 1, 9 + h, 1, 3, C.hairL); });
+    px(44, 18, 40, 4, C.hair); px(45, 22, 3, 8, C.hair); px(80, 22, 3, 8, C.hair);
+    px(52, 21, 6, 2, C.hair); px(64, 21, 8, 2, C.hair);
+    px(70, 6, 4, 1, C.leaf); px(72, 5, 4, 1, C.leaf); px(69, 7, 2, 1, C.leafD);
+    // 눈썹 (갸웃할 때 한쪽이 올라감)
+    const b = Math.round(face.brow);
+    px(51, 24 - b, 9, 3, C.hair); px(68, 24 - b * 2, 9, 3, C.hair);
+    // 눈: 흰자 + 움직이는 눈동자
+    if (face.blink > 0) { px(52, 29, 6, 1, C.out); px(70, 29, 6, 1, C.out); }
+    else {
+      px(52, 27, 6, 4, C.white); px(70, 27, 6, 4, C.white);
+      const lx = Math.round(face.lx), ly = Math.round(face.ly);
+      px(52 + 1 + lx, 27 + ly, 3, 3, C.out); px(70 + 1 + lx, 27 + ly, 3, 3, C.out);
+    }
+    // 코
+    px(60, 30, 8, 8, C.out); px(61, 30, 6, 7, C.skinS); px(61, 30, 2, 4, C.skin);
+    px(61, 36, 2, 1, C.out); px(65, 36, 2, 1, C.out);
+    // 볼
+    const cb = face.chew ? 1 : 0;
+    px(48 - cb, 34, 5 + cb, 3, C.cheek); px(75, 34, 5 + cb, 3, C.cheek);
+    // 입
+    if (o < 1) {
+      px(56, SPLIT, 16, 1, C.out); px(55, SPLIT - 1, 1, 1, C.out); px(72, SPLIT - 1, 1, 1, C.out);
+    } else {
+      px(53, SPLIT - 1, 22, o + 2, C.out);
+      px(54, SPLIT, 20, o, C.mouth);
+      px(55, SPLIT, 18, Math.min(2, o), C.tooth);
+      for (let x = 58; x < 72; x += 4) px(x, SPLIT, 1, Math.min(2, o), '#cfc6ab');
+      if (o > 3) { px(57, SPLIT + o - 3, 14, 2, C.tongue); px(56, SPLIT + o - 1, 16, 1, C.tooth); }
+    }
+  }
+
+  // ---------- 거인 손 (화면 오른쪽 아래에서 뻗어 나옴) ----------
+  // hand.x, hand.y = 엄지와 검지가 만나는 지점 (화면 논리 좌표)
+  const hand = { x: 0, y: 0, pinch: 0, on: false };
+  function drawHand() {
+    if (!hand.on) return;
+    const sOX = OX, sOY = OY; OX = 0; OY = 0;
+    const hx = hand.x + 12, hy = hand.y + 1;          // 손바닥 중심
+    const ax = GW + 30, ay = GH + 40;
+    const n = Math.max(1, Math.ceil(Math.hypot(ax - hx, ay - hy)));
+    for (let i = 0; i <= n; i += .5) { const k = i / n; px(hx + (ax - hx) * k - 8, hy + (ay - hy) * k - 8, 17, 17, C.out); }
+    for (let i = 0; i <= n; i += .5) { const k = i / n; px(hx + (ax - hx) * k - 7, hy + (ay - hy) * k - 7, 15, 15, C.skin); }
+    // 손바닥
+    px(hx - 7, hy - 8, 17, 17, C.out); px(hx - 6, hy - 7, 15, 15, C.skin);
+    px(hx - 6, hy - 7, 15, 2, C.skinL);
+    for (let i = 0; i < 3; i++) px(hx - 1 + i * 4, hy - 7, 1, 5, C.skinS);
+    // 검지와 엄지
+    const gap = Math.round((1 - hand.pinch) * 4);
+    px(hx - 14, hy - 6 - gap, 9, 5, C.out); px(hx - 13, hy - 5 - gap, 8, 3, C.skin); px(hx - 13, hy - 5 - gap, 2, 3, C.skinL);
+    px(hx - 14, hy - 1 + gap, 9, 5, C.out); px(hx - 13, hy + gap, 8, 3, C.skin); px(hx - 13, hy + 2 + gap, 8, 1, C.skinS);
+    OX = sOX; OY = sOY;
+  }
+
+  // ---------- 쪽지 (DOM, 손을 따라다님) ----------
+  const note = { x: 0, y: 0, s: 1, a: 1 };  // x,y = 쪽지 오른쪽 가운데 (화면 px)
+  function placeNote() {
+    const w = noteEl.offsetWidth, h = noteEl.offsetHeight;
+    noteEl.style.transform = `translate(${note.x - w}px, ${note.y - h / 2}px) scale(${note.s})`;
+    noteEl.style.opacity = note.a;
+  }
+
+  // ---------- 부스러기 ----------
+  let crumbs = [];
+  function spawnCrumbs() {
+    for (let i = 0; i < (reduce ? 2 : 6); i++) crumbs.push({
+      x: 64 + Math.random() * 14 - 7, y: SPLIT + 2,
+      vx: (Math.random() - .5) * 26, vy: -8 - Math.random() * 14,
+      c: ['#f6f3e8', '#d9d4c2', '#b9b39f'][i % 3], life: 1.2
+    });
+  }
+
+  // ---------- 장면 진행 ----------
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const c01 = k => Math.max(0, Math.min(1, k));
+  let scene = 'idle', st = 0, faceY = 999, faceOn = false;
+  const tracks = {};   // 장면 시작 시 위치 기억
+  const finalFaceY = () => GH - 66;              // 턱 아래로 쪽지 들 자리를 남김
+  const holdPoint = () => ({ x: GW / 2 + 15, y: finalFaceY() + 56 });   // 턱 아래에서 쪽지를 들고 봄
+  const mouthPoint = () => ({ x: GW / 2 + 9, y: finalFaceY() + SPLIT + 5 });
+  let nextBlink = 2;
+
+  function go(name) { scene = name; st = 0; tracks.hx = hand.x; tracks.hy = hand.y; tracks.ns = note.s; tracks.fy = faceY; }
+
+  function update(dt) {
+    st += dt;
+    const notePin = () => { note.x = hand.x * P - 2; note.y = hand.y * P; };
+
+    if (scene === 'grab') {           // 손이 오른쪽에서 들어와 쪽지를 집음
+      hand.on = true;
+      const k = ease(c01(st / .8));
+      hand.x = lerp(GW + 24, tracks.tx, k); hand.y = lerp(tracks.ty + 6, tracks.ty, k);
+      hand.pinch = c01((st - .8) / .2);
+      if (st > 1.05) go('pull');
+    } else if (scene === 'pull') {    // 쪽지를 들고 화면 밖으로
+      const k = ease(c01(st / .6));
+      hand.x = lerp(tracks.hx, GW + 18, k); hand.y = lerp(tracks.hy, GH + 22, k);
+      note.s = lerp(tracks.ns, .55, k); notePin();
+      if (st > .55) { faceOn = true; faceY = GH + 4; go('rise'); }
+    } else if (scene === 'rise') {    // 거인 얼굴이 올라오고, 손이 쪽지를 눈앞으로
+      const kf = ease(c01(st / 1.0));
+      faceY = lerp(GH + 4, finalFaceY(), kf);
+      const hp = holdPoint(), kh = ease(c01((st - .5) / .8));
+      hand.x = lerp(GW + 18, hp.x, kh); hand.y = lerp(GH + 22, hp.y, kh);
+      note.s = .55; notePin();
+      face.lx = lerp(0, 2, kh); face.ly = kh;
+      if (st > 1.35) { go('look'); onLook(); }
+    } else if (scene === 'look') {    // 쪽지를 쳐다보며 생각
+      const hp = holdPoint();
+      hand.x = hp.x + Math.sin(st * 1.6) * .6; hand.y = hp.y + Math.sin(st * 2.1) * .4; notePin();
+      face.lx = 2; face.ly = 1;
+      face.brow = (st % 5) < 2.5 ? 1 : 0;
+    } else if (scene === 'eat') {     // 입을 크게 벌리고 꿀꺽
+      const mp = mouthPoint();
+      face.ly = 1; face.lx = 1; face.brow = 0;
+      if (st < .5) { face.o = lerp(0, 12, ease(c01(st / .4))); }
+      const kh = ease(c01((st - .25) / .45));
+      if (st < .8) {
+        hand.x = lerp(tracks.hx, mp.x, kh); hand.y = lerp(tracks.hy, mp.y, kh);
+        note.s = lerp(.55, .18, kh); notePin();
+        if (st > .7) note.a = c01(1 - (st - .7) / .1);
+      } else {
+        noteEl.hidden = true; hand.pinch = 0;
+        const kb = ease(c01((st - .8) / .7));
+        hand.x = lerp(mp.x, GW + 24, kb); hand.y = lerp(mp.y, GH + 30, kb);
+        if (st < .95) face.o = lerp(12, 0, (st - .8) / .15);
+        else if (st < 2.4) {
+          face.chew = true;
+          const ph = (st - .95) * Math.PI * 3.2;
+          face.o = 4 * Math.abs(Math.sin(ph));
+          const hit = Math.floor(ph / Math.PI);
+          if (hit > (tracks.hits || 0)) { tracks.hits = hit; spawnCrumbs(); }
+        } else { face.chew = false; face.o = 0; face.lx = 1; face.ly = 0; }
+      }
+      if (st > 2.45 && !tracks.gulp) { tracks.gulp = true; showChomp('꿀꺽'); }
+      if (st > 3.4) go('sink');
+    } else if (scene === 'sink') {
+      faceY = lerp(tracks.fy, GH + 6, ease(c01(st / .8)));
+      if (st > .85) { faceOn = false; hand.on = false; scene = 'idle'; backToIntro(); }
+    }
+
+    nextBlink -= dt; if (nextBlink <= 0) { face.blink = .13; nextBlink = 2 + Math.random() * 3; }
+    if (face.blink > 0) face.blink -= dt;
+    crumbs.forEach(c => { c.vy += 50 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.life -= dt; });
+    crumbs = crumbs.filter(c => c.life > 0);
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (faceOn) {
+      OX = Math.round(GW / 2 - 64); OY = Math.round(faceY);
+      drawGiant();
+      crumbs.forEach(c => px(c.x, c.y, 1, 1, c.c));
+    }
+    drawHand();
+    if (!noteEl.hidden) placeNote();
+  }
+
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    update(dt); render();
+    requestAnimationFrame(loop);
+  })(last);
+
+  // ---------- 말풍선 ----------
+  function showChomp(text) {
+    chompEl.textContent = text;
+    chompEl.style.top = Math.max(16, (finalFaceY() + 2) * P - 60) + 'px';
+    chompEl.classList.add('show');
+    setTimeout(() => chompEl.classList.remove('show'), 900);
+  }
+  function typeInto(el, text, cps = 38) {
+    return new Promise(res => {
+      if (reduce) { el.textContent = text; return res(); }
+      let i = 0; el.textContent = '';
+      const id = setInterval(() => { i += 1; el.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(id); res(); } }, 1000 / cps);
+    });
+  }
+
+  // ---------- AI ----------
+  const sampleP = window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const canned = [
+    { look: '흠... 어디 보자.', say: '혼자 꽤 오래 들고 있었구나. 이렇게 꺼내놓은 것만으로도 벌써 반은 내려놓은 거야. 오늘은 제일 작은 거 하나만 해보고 푹 자.', big: '나는 이 숲에서 대나무가 삼천 번 자라는 걸 봤어. 그 사이 사람들이 들고 온 고민은 전부 지나갔고, 네 것도 그럴 거야.' },
+    { look: '오호, 이거 꽤 묵직한데.', say: '그만큼 잘하고 싶다는 뜻이라고 생각해. 너무 몰아붙이지 말고, 지금 할 수 있는 만큼만 해도 충분해.', big: '저 하늘의 별빛은 수천 년 전에 출발한 거래. 그 긴 시간에 비하면 이번 주는 눈 한 번 깜빡할 사이야.' },
+    { look: '음... 그렇구나.', say: '그런 마음 드는 거 하나도 이상하지 않아. 생각을 종이에 다 적어보고, 내가 바꿀 수 있는 것만 골라봐.', big: '바다는 매일 파도를 수만 번 치는데 한 번도 같은 파도가 없대. 오늘 네 고민도 그 파도 하나야. 금방 지나가.' }
+  ];
+  async function askGiant(text) {
+    const prompt = `너는 대나무숲에 수천 년 동안 산 덩치 큰 거인이야. 사람이 고민 쪽지를 건네면 쪽지를 집어 들고 쳐다본 뒤, 자기 생각을 말하고, 세상이 얼마나 넓은지 말해주며 고민이 생각보다 작다는 걸 느끼게 해준 다음 쪽지를 먹어버려.
+반말로, 무심한 듯 다정하게 말해. 이모지와 가운뎃점은 쓰지 마.
+아래 JSON 형식으로만 답해:
+{"look": "쪽지를 쳐다보며 하는 짧은 혼잣말. 20자 이내. 고민 내용을 살짝 짚어",
+ "say": "이 고민에 대한 거인의 생각 2~3문장. 고민의 구체적인 내용을 짚고 마음을 알아준 뒤, 바로 해볼 만한 작은 행동 하나를 툭 던져줘",
+ "big": "세상은 넓고 이 고민은 그 안에서 작은 일이라는 걸 느끼게 하는 1~2문장. 우주, 별, 바다, 산, 대나무숲, 수천 년 산 거인의 기억, 개미, 계절 같은 것 중 이 고민에 어울리는 비유를 골라 매번 새롭게. 뻔한 표현 피하기"}
+단, 고민에 자해, 자살, 폭력 피해처럼 위험한 내용이 있으면 절대 별거 아니라고 하지 마. 진지하게 공감하고, big에는 "너는 이 넓은 세상에 하나뿐이야" 같은 말과 함께 자살예방 상담전화 109(24시간)나 믿을 만한 사람에게 지금 꼭 이야기하라고 권해.
+
+고민: ${text}`;
+    const sample = await sampleP;
+    if (sample) {
+      try {
+        const r = await sample.json(prompt, { modelTier: 'default', cache: false });
+        if (r && typeof r.say === 'string' && typeof r.big === 'string') return r;
+      } catch (e) { /* 허락 안 함, 제한 등: 기본 답으로 */ }
+    }
+    await sleep(1400);
+    return canned[Math.floor(Math.random() * canned.length)];
+  }
+
+  // ---------- 흐름 ----------
+  let answerP = null, busy = false;
+
+  async function onLook() {
+    bubble.classList.add('show'); eatBtn.hidden = true;
+    lookEl.innerHTML = '흠<span class="dots"></span>'; sayEl.textContent = ''; bigEl.textContent = '';
+    const a = await answerP;
+    await typeInto(lookEl, String(a.look || '흠...'), 30);
+    await sleep(350);
+    await typeInto(sayEl, String(a.say || ''));
+    await sleep(500);
+    await typeInto(bigEl, String(a.big || ''), 30);
+    eatBtn.hidden = false; eatBtn.focus({ preventScroll: true });
+  }
+
+  eatBtn.addEventListener('click', () => {
+    eatBtn.hidden = true;
+    bubble.classList.remove('show');
+    tracks.hits = 0; tracks.gulp = false;
+    go('eat');
+  });
+
+  function backToIntro() {
+    sub.innerHTML = '';
+    const b = document.createElement('span'); b.className = 'back'; b.textContent = '냠. 다 먹었어.';
+    sub.append(b, document.createTextNode('또 있으면 말해봐.'));
+    intro.classList.remove('away');
+    busy = false;
+    ta.focus({ preventScroll: true });
+  }
+
+  function give() {
+    const text = ta.value.trim();
+    if (!text || busy) { if (!text) ta.focus(); return; }
+    busy = true;
+    answerP = askGiant(text);   // 손이 오는 동안 미리 생각 시작
+
+    // 입력칸 자리에 쪽지가 남음
+    const r = ta.getBoundingClientRect();
+    noteEl.textContent = text; noteEl.hidden = false;
+    const w = noteEl.offsetWidth;
+    note.x = r.left + r.width / 2 + w / 2; note.y = r.top + r.height / 2; note.s = 1; note.a = 1;
+    placeNote();
+    ta.value = ''; ta.blur();
+    intro.classList.add('away');
+
+    tracks.tx = note.x / P + 1; tracks.ty = note.y / P;
+    hand.pinch = 0; hand.x = GW + 24; hand.y = tracks.ty;
+    go('grab');
+    tracks.tx = note.x / P + 1; tracks.ty = note.y / P;
+  }
+
+  form.addEventListener('submit', e => { e.preventDefault(); give(); });
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); give(); }
+  });
+})();
+</script>
+</body>
+</html>
