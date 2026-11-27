@@ -186,7 +186,7 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
       <button type="submit" class="send" id="send">건네기</button>
     </div>
   </form>
-  <p class="privacy">적은 고민은 어디에도 저장되지 않아요. 답을 만들 때만 AI가 잠깐 읽고 사라져요. <span style="opacity:.6">v6</span></p>
+  <p class="privacy">적은 고민은 어디에도 저장되지 않아요. 답을 만들 때만 AI가 잠깐 읽고 사라져요. <span style="opacity:.6">v7</span></p>
 </main>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -254,139 +254,160 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
 
   const face = { o: 0, lx: 1, ly: 0, brow: 0, blink: 0, chew: false, happy: false };
 
+  // ---------- 그리기 도구 (논리 좌표 그대로 매끈하게) ----------
+  const L = '#2a1d16';                      // 윤곽선 색
+  function T(ox = OX, oy = OY) { ctx.setTransform(S, 0, 0, S, ox * S, oy * S); }
+  function shape(build, fill, stroke = L, lw = .7) {
+    ctx.beginPath(); build(ctx);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); }
+  }
+  const ell = (x, y, rx, ry, rot = 0) => c => c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  function facePath(c) {
+    c.moveTo(64, 12.5);
+    c.bezierCurveTo(79, 12.5, 86, 20, 86, 32);
+    c.bezierCurveTo(86, 46.5, 78, 55, 64, 55);
+    c.bezierCurveTo(50, 55, 42, 46.5, 42, 32);
+    c.bezierCurveTo(42, 20, 49, 12.5, 64, 12.5);
+  }
+
   function drawGiant() {
-    const o = Math.round(face.o), bob = 0;
-    // 목과 몸: 넉넉한 검은 반팔 티 (화면 아래로 이어짐)
-    px(54, 46, 20, 12, C.out); px(55, 46, 18, 12, C.skinS);
-    px(12, 55, 104, 200, C.out); px(10, 60, 108, 200, C.out);
-    px(13, 56, 102, 200, C.tee); px(11, 61, 106, 200, C.tee);
-    px(13, 56, 102, 1, C.teeL);
-    px(53, 55, 22, 4, C.skin); px(56, 59, 16, 2, C.skin);        // 둥근 목둘레
-    px(52, 55, 1, 4, C.teeL); px(75, 55, 1, 4, C.teeL); px(53, 59, 3, 1, C.teeL); px(72, 59, 3, 1, C.teeL); px(56, 61, 16, 1, C.teeL);
-    px(28, 70, 1, 30, C.teeS); px(100, 70, 1, 30, C.teeS);        // 옷 주름
-    px(40, 84, 10, 1, C.teeS); px(80, 90, 8, 1, C.teeS);
-    // 머리 윗부분
-    for (let y = HT - 1; y < SPLIT; y++) headRow(y, bob, headHalf(Math.max(y, HT)) + 1, C.out);
-    for (let y = HT; y < SPLIT; y++) headRow(y, bob, headHalf(y), C.skin);
-    const hwS = headHalf(SPLIT);
-    for (let i = 0; i < o; i++) { headRow(SPLIT + i, bob, hwS + 1, C.out); headRow(SPLIT + i, bob, hwS, C.skin); }
-    for (let y = SPLIT; y <= HB + 1; y++) headRow(y, bob + o, headHalf(Math.min(y, HB)) + 1, C.out);
-    for (let y = SPLIT; y <= HB; y++) headRow(y, bob + o, headHalf(y), C.skin);
-    for (let y = SPLIT + 2; y <= HB - 1; y += 2)
-      for (let x = 50 + (y % 4); x < 78; x += 6) px(x, y + o, 1, 1, C.stubble);
+    const o = face.o;
+    T();
+    // 몸: 넉넉한 검은 반팔 티
+    shape(c => { c.moveTo(4, 200); c.lineTo(8, 74); c.bezierCurveTo(10, 60, 24, 55, 46, 53); c.lineTo(82, 53); c.bezierCurveTo(104, 55, 118, 60, 120, 74); c.lineTo(124, 200); c.closePath(); }, C.tee, '#0c0c0c', .8);
+    shape(c => { c.moveTo(14, 70); c.bezierCurveTo(18, 62, 30, 58, 44, 57); }, null, C.teeL, 1.2);
+    shape(c => { c.moveTo(30, 80); c.quadraticCurveTo(29, 100, 31, 130); c.moveTo(98, 80); c.quadraticCurveTo(99, 100, 97, 130); }, null, '#141414', .9);
+    // 목
+    shape(c => { c.moveTo(55, 44); c.lineTo(55, 56); c.quadraticCurveTo(64, 60, 73, 56); c.lineTo(73, 44); c.closePath(); }, C.skinS, null);
+    shape(c => { c.moveTo(52, 54); c.quadraticCurveTo(64, 61, 76, 54); }, null, C.teeL, 1.4);   // 목둘레
     // 귀
-    px(43, 26, 4, 8, C.out); px(44, 27, 3, 6, C.skinS);
-    px(81, 26, 4, 8, C.out); px(81, 27, 3, 6, C.skinS);
-    // 짧은 옆머리
-    px(44, 20, 4, 10, C.hair); px(80, 20, 4, 10, C.hair);
-    px(44, 30, 2, 2, C.hair); px(82, 30, 2, 2, C.hair);
-    // 검은 야구모자 (둥근 크라운 + 앞챙)
-    const capRows = [[10, 11], [11, 15], [12, 17], [13, 18], [14, 19], [15, 19], [16, 20], [17, 20], [18, 20], [19, 20]];
-    capRows.forEach(([y, hw]) => px(64 - hw - 1, y - 1, hw * 2 + 2, 2, C.out));
-    capRows.forEach(([y, hw]) => px(64 - hw, y, hw * 2, 1, C.cap));
-    px(52, 11, 9, 1, C.capL); px(49, 12, 6, 1, C.capL); px(47, 13, 4, 1, C.capL);
-    px(63, 10, 2, 10, C.capS);                                   // 모자 이음선
-    px(62, 8, 4, 2, C.out); px(63, 8, 2, 1, C.capL);              // 꼭지 단추
-    px(41, 19, 46, 4, C.out); px(39, 20, 2, 2, C.out); px(87, 20, 2, 2, C.out);
-    px(42, 20, 44, 2, C.capS); px(44, 20, 40, 1, C.capL);         // 챙
-    px(70, 6, 4, 1, C.leaf); px(72, 5, 4, 1, C.leaf); px(69, 7, 2, 1, C.leafD); // 대나무 잎
-    // 눈썹 (갸웃할 때 한쪽이 올라감)
-    const b = Math.round(face.brow);
-    px(51, 25 - b, 8, 2, C.hair); px(69, 25 - b * 2, 8, 2, C.hair);
-    // 눈: 흰자 + 움직이는 눈동자
-    if (face.happy) {   // 맛있어서 눈웃음
-      px(52, 29, 1, 1, C.out); px(53, 28, 4, 1, C.out); px(57, 29, 1, 1, C.out);
-      px(70, 29, 1, 1, C.out); px(71, 28, 4, 1, C.out); px(75, 29, 1, 1, C.out);
-    } else if (face.blink > 0) { px(52, 29, 6, 1, C.out); px(70, 29, 6, 1, C.out); }
-    else {
-      px(52, 27, 6, 4, C.white); px(70, 27, 6, 4, C.white);
-      const lx = Math.round(face.lx), ly = Math.round(face.ly);
-      px(52 + 1 + lx, 27 + ly, 3, 3, C.out); px(70 + 1 + lx, 27 + ly, 3, 3, C.out);
+    shape(ell(42.5, 33, 3.4, 5), C.skin); shape(ell(85.5, 33, 3.4, 5), C.skin);
+    shape(ell(42.8, 33, 1.5, 2.8), C.skinS, null); shape(ell(85.2, 33, 1.5, 2.8), C.skinS, null);
+
+    // 얼굴 윗부분
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 128, 40); ctx.clip();
+    shape(facePath, C.skin);
+    ctx.restore();
+    // 입이 벌어지면 늘어나는 볼
+    if (o > .2) { shape(c => c.rect(42.3, 39.5, 43.4, o + .6), C.skin, null); shape(c => { c.moveTo(42.2, 39.5); c.lineTo(42.2, 40 + o); c.moveTo(85.8, 39.5); c.lineTo(85.8, 40 + o); }, null); }
+    // 아랫턱
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 40, 128, 40); ctx.clip(); ctx.translate(0, o);
+    shape(facePath, C.skin);
+    shape(c => { c.moveTo(52, 50); c.quadraticCurveTo(64, 56, 76, 50); }, null, 'rgba(160,100,70,.35)', 1.6);   // 턱 그림자
+    ctx.restore();
+    // 볼 하이라이트와 홍조
+    shape(ell(49.5, 37, 4, 2.4), face.chew ? 'rgba(232,120,98,.6)' : 'rgba(232,120,98,.42)', null);
+    shape(ell(78.5, 37, 4, 2.4), face.chew ? 'rgba(232,120,98,.6)' : 'rgba(232,120,98,.42)', null);
+    shape(ell(56, 19, 5, 1.6, -.2), 'rgba(255,255,255,.18)', null);
+    // 옆머리
+    shape(c => { c.moveTo(43.5, 21); c.quadraticCurveTo(43, 27, 44.5, 30); c.lineTo(46.5, 28); c.lineTo(46.5, 21); c.closePath(); }, C.hair, null);
+    shape(c => { c.moveTo(84.5, 21); c.quadraticCurveTo(85, 27, 83.5, 30); c.lineTo(81.5, 28); c.lineTo(81.5, 21); c.closePath(); }, C.hair, null);
+    // 눈썹
+    const b = face.brow;
+    shape(c => { c.moveTo(51.5, 26 - b * .8); c.quadraticCurveTo(55, 24.4 - b * .8, 58.5, 25.6 - b * .8); }, null, C.hair, 1.5);
+    shape(c => { c.moveTo(69.5, 25.6 - b * 1.6); c.quadraticCurveTo(73, 24.4 - b * 1.6, 76.5, 26 - b * 1.6); }, null, C.hair, 1.5);
+    // 눈
+    if (face.happy) {
+      shape(c => { c.moveTo(52.6, 30); c.quadraticCurveTo(55, 27.4, 57.4, 30); c.moveTo(70.6, 30); c.quadraticCurveTo(73, 27.4, 75.4, 30); }, null, L, 1.1);
+    } else if (face.blink > 0) {
+      shape(c => { c.moveTo(52.6, 29.5); c.lineTo(57.4, 29.5); c.moveTo(70.6, 29.5); c.lineTo(75.4, 29.5); }, null, L, 1);
+    } else {
+      shape(ell(55, 29.4, 2.7, 2), '#fbf8f0', L, .5); shape(ell(73, 29.4, 2.7, 2), '#fbf8f0', L, .5);
+      const dx = (face.lx - 1) * .9, dy = face.ly * .5;
+      shape(ell(55 + dx, 29.4 + dy, 1.35, 1.45), L, null); shape(ell(73 + dx, 29.4 + dy, 1.35, 1.45), L, null);
+      shape(ell(55.5 + dx, 28.9 + dy, .4, .4), '#fff', null); shape(ell(73.5 + dx, 28.9 + dy, .4, .4), '#fff', null);
     }
     // 코
-    px(60, 30, 8, 8, C.out); px(61, 30, 6, 7, C.skinS); px(61, 30, 2, 4, C.skin);
-    px(61, 36, 2, 1, C.out); px(65, 36, 2, 1, C.out);
-    // 볼
-    const cb = face.chew ? 1 : 0;
-    px(48 - cb, 34, 5 + cb, 3, C.cheek); px(75, 34, 5 + cb, 3, C.cheek);
+    shape(c => { c.moveTo(62, 30); c.quadraticCurveTo(60.5, 35, 61, 36.4); c.quadraticCurveTo(64, 38, 67, 36.4); c.quadraticCurveTo(67.5, 35, 66, 30); }, C.skinS, null);
+    shape(ell(62.6, 36.3, .7, .45), 'rgba(80,40,25,.6)', null); shape(ell(65.4, 36.3, .7, .45), 'rgba(80,40,25,.6)', null);
     // 입
-    if (o < 1) {
-      px(56, SPLIT, 16, 1, C.out); px(55, SPLIT - 1, 1, 1, C.out); px(72, SPLIT - 1, 1, 1, C.out);
+    if (o < .6) {
+      shape(c => { c.moveTo(57, 40.2); c.quadraticCurveTo(64, 43.6, 71, 40.2); }, null, L, .9);
     } else {
-      px(53, SPLIT - 1, 22, o + 2, C.out);
-      px(54, SPLIT, 20, o, C.mouth);
-      px(55, SPLIT, 18, Math.min(2, o), C.tooth);
-      for (let x = 58; x < 72; x += 4) px(x, SPLIT, 1, Math.min(2, o), '#cfc6ab');
-      if (o > 3) { px(57, SPLIT + o - 3, 14, 2, C.tongue); px(56, SPLIT + o - 1, 16, 1, C.tooth); }
+      shape(c => { c.moveTo(54.5, 39.6); c.quadraticCurveTo(64, 38.8, 73.5, 39.6); c.quadraticCurveTo(74, 40.5 + o, 64, 41 + o * 1.05); c.quadraticCurveTo(54, 40.5 + o, 54.5, 39.6); }, C.mouth, L, .8);
+      shape(c => { c.moveTo(56, 39.7); c.quadraticCurveTo(64, 39, 72, 39.7); c.lineTo(71.5, 41.2); c.quadraticCurveTo(64, 40.7, 56.5, 41.2); c.closePath(); }, C.tooth, null);
+      if (o > 3) shape(ell(64, 39.6 + o * .8, 6, Math.min(2.4, o * .3)), C.tongue, null);
     }
+
+    // 검은 야구모자
+    shape(c => { c.moveTo(42, 23); c.bezierCurveTo(42, 10, 52, 4.5, 64, 4.5); c.bezierCurveTo(76, 4.5, 86, 10, 86, 23); c.closePath(); }, C.cap, '#050505', .8);
+    shape(c => { c.moveTo(48, 12); c.bezierCurveTo(52, 8, 57, 6.6, 62, 6.4); }, null, C.capL, 1.4);
+    shape(c => { c.moveTo(64, 4.8); c.lineTo(64, 22); }, null, '#0a0a0a', .6);
+    shape(ell(64, 4.6, 1.4, .9), C.capL, '#050505', .4);
+    shape(c => { c.moveTo(39, 22.5); c.quadraticCurveTo(64, 19.5, 89, 22.5); c.quadraticCurveTo(90, 25.5, 86, 26); c.quadraticCurveTo(64, 23.4, 42, 26); c.quadraticCurveTo(38, 25.5, 39, 22.5); }, '#121212', '#050505', .7);
+    shape(c => { c.moveTo(44, 23.2); c.quadraticCurveTo(64, 21, 84, 23.2); }, null, C.capL, .6);
+    // 대나무 잎
+    shape(c => { c.moveTo(68, 7.5); c.quadraticCurveTo(72, 2, 78, 2.6); c.quadraticCurveTo(74, 7, 68, 7.5); }, C.leaf, C.leafD, .4);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // ---------- 거인 손 (화면 오른쪽 아래에서 뻗어 나옴) ----------
   // hand.x, hand.y = 엄지와 검지가 만나는 지점 (화면 논리 좌표)
   const hand = { x: 0, y: 0, pinch: 0, on: false };
-  function stick(x0, y0, x1, y1) {
-    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
-    for (let i = 0; i <= n; i++) { const k = i / n; px(x0 + (x1 - x0) * k - .5, y0 + (y1 - y0) * k - .5, 2, 2, C.out); }
-    for (let i = 0; i <= n; i++) { const k = i / n; px(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 1, 1, C.wood); }
-  }
   function drawHand() {
     if (!hand.on) return;
-    const sOX = OX, sOY = OY; OX = 0; OY = 0;
+    T(0, 0);
     const tx = hand.x, ty = hand.y;              // 젓가락 끝
     const hx = tx + 19, hy = ty + 9;             // 주먹 중심
     const ax = GW + 30, ay = GH + 40;
-    const n = Math.max(1, Math.ceil(Math.hypot(ax - hx, ay - hy)));
-    for (let i = 0; i <= n; i += .5) { const k = i / n; px(hx + (ax - hx) * k - 8, hy + (ay - hy) * k - 8, 17, 17, C.out); }
-    for (let i = 0; i <= n; i += .5) { const k = i / n; px(hx + (ax - hx) * k - 7, hy + (ay - hy) * k - 7, 15, 15, C.skin); }
+    // 팔
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ax, ay);
+    ctx.lineWidth = 16.4; ctx.strokeStyle = L; ctx.stroke();
+    ctx.lineWidth = 15; ctx.strokeStyle = C.skin; ctx.stroke();
     // 젓가락
     const gap = (1 - hand.pinch) * 2.5;
-    stick(hx - 5, hy - 6, tx, ty - 1 - gap);
-    stick(hx - 5, hy - 2, tx, ty + 1 + gap);
+    [[hx - 4, hy - 6, tx, ty - .9 - gap], [hx - 4, hy - 2, tx, ty + .9 + gap]].forEach(([x0, y0, x1, y1]) => {
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      ctx.lineWidth = 1.7; ctx.strokeStyle = L; ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = C.wood; ctx.stroke();
+    });
     // 주먹
-    px(hx - 7, hy - 7, 15, 14, C.out); px(hx - 6, hy - 6, 13, 12, C.skin);
-    px(hx - 6, hy - 6, 13, 2, C.skinL);
-    for (let i = 0; i < 3; i++) px(hx - 3 + i * 4, hy - 6, 1, 4, C.skinS);
-    px(hx - 9, hy - 4, 5, 4, C.out); px(hx - 8, hy - 3, 4, 2, C.skin);   // 엄지
-    OX = sOX; OY = sOY;
+    shape(c => c.roundRect(hx - 7.5, hy - 7, 15, 14, 5), C.skin, L, .8);
+    shape(c => { for (let i = 0; i < 3; i++) { c.moveTo(hx - 3 + i * 3.6, hy - 6.4); c.lineTo(hx - 3 + i * 3.6, hy - 3); } }, null, C.skinS, .7);
+    shape(c => c.roundRect(hx - 10, hy - 4.5, 6, 4.2, 2), C.skin, L, .7);   // 엄지
+    shape(ell(hx - 1, hy - 5, 4, 1), 'rgba(255,255,255,.2)', null);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // ---------- 먹방 스튜디오 (벽, 식탁, 만두) ----------
   let studioA = 0;
-  const DUMP = ['.xxxx.', 'xxoxxx', 'xxxxxx', '.xxxx.'];
-  function dumpling(x, y, fill, line) {
-    px(x, y + 1, 6, 2, line); px(x + 1, y, 4, 4, line);
-    DUMP.forEach((row, j) => [...row].forEach((ch, i) => {
-      if (ch === 'x' && j > 0 && j < 3 && i > 0 && i < 5) px(x + i, y + j, 1, 1, fill);
-      else if (ch === 'o') px(x + i, y + j, 1, 1, '#ffffff55');
-    }));
-  }
   function drawStudioBack() {
     if (studioA <= 0) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = studioA;
-    const sOX = OX, sOY = OY; OX = 0; OY = 0;
-    px(0, 0, GW, GH, C.wall);
-    for (let x = 6; x < GW; x += 18) px(x, 0, 1, GH, C.wallLine);
-    px(0, GH - 40, GW, 1, C.wallLine);
-    OX = sOX; OY = sOY;
+    const g = ctx.createLinearGradient(0, 0, 0, cv.height);
+    g.addColorStop(0, '#3b3936'); g.addColorStop(1, '#4b4844');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = 'rgba(0,0,0,.12)';
+    for (let x = 6; x < GW; x += 18) ctx.fillRect(x * S, 0, Math.max(1, .4 * S), cv.height);
     ctx.globalAlpha = 1;
+  }
+  function dumpling(x, y, fill, line) {
+    shape(c => { c.moveTo(x, y + 3.6); c.bezierCurveTo(x, y - .6, x + 6, y - .6, x + 6, y + 3.6); c.closePath(); }, fill, line, .45);
+    shape(c => { for (let i = 1; i < 4; i++) { c.moveTo(x + i * 1.5, y + .6); c.lineTo(x + i * 1.5 - .2, y + 1.8); } }, null, line, .35);
+    shape(ell(x + 2, y + 1.6, 1, .5), 'rgba(255,255,255,.35)', null);
   }
   function drawTable() {
     if (studioA <= 0) return;
-    const sOX = OX, sOY = OY; OX = 0; OY = Math.round((1 - studioA) * 16);
+    T(0, (1 - studioA) * 16);
     const top = GH - 12;
-    px(0, top, GW, 14, C.tableD); px(0, top, GW, 3, C.table); px(0, top, GW, 1, C.tableL);
-    for (let x = 3; x < GW; x += 9) px(x, top + 6, 4, 1, C.table);
+    const g = ctx.createLinearGradient(0, top, 0, top + 14);
+    g.addColorStop(0, C.tableL); g.addColorStop(.25, C.table); g.addColorStop(1, C.tableD);
+    shape(c => c.rect(-1, top, GW + 2, 16), g, L, .6);
+    shape(c => { for (let x = 3; x < GW; x += 11) { c.moveTo(x, top + 6); c.quadraticCurveTo(x + 3, top + 5.4, x + 6, top + 6.2); } }, null, 'rgba(60,35,18,.35)', .4);
     // 간장 종지
-    px(Math.round(GW / 2) - 12, top - 3, 9, 4, '#24160f'); px(Math.round(GW / 2) - 11, top - 3, 7, 3, '#f1ecd8'); px(Math.round(GW / 2) - 10, top - 3, 5, 1, '#5a2e14');
+    const m = GW / 2;
+    shape(ell(m - 8, top - .4, 4.4, 1.8), '#f1ecd8', L, .5); shape(ell(m - 8, top - .6, 3.2, 1.1), '#5a2e14', null);
     // 다른 사람들의 고민 만두 (가운데는 비워둠)
-    const mid = GW / 2;
     for (let row = 0; row < 2; row++)
       for (let x = 1 + row * 3; x < GW - 6; x += 7) {
-        if (Math.abs(x + 3 - mid) < 13) continue;
-        const g = x < mid;
-        dumpling(x, top - 3 + row * 5, g ? C.dumpG : C.dumpO, g ? C.dumpGL : C.dumpOL);
+        if (Math.abs(x + 3 - m) < 13) continue;
+        const gr = x < m;
+        dumpling(x, top - 3 + row * 5, gr ? C.dumpG : C.dumpO, gr ? C.dumpGL : C.dumpOL);
       }
-    OX = sOX; OY = sOY;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // ---------- 쪽지 (DOM, 손을 따라다님) ----------
@@ -528,11 +549,11 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     ctx.clearRect(0, 0, cv.width, cv.height);
     drawStudioBack();
     if (faceOn) {
-      OX = Math.round(GW / 2 - 64); OY = Math.round(faceY);
+      OX = GW / 2 - 64; OY = faceY;
       drawGiant();
     }
     drawTable();
-    if (faceOn) { OX = Math.round(GW / 2 - 64); OY = Math.round(faceY); crumbs.forEach(c => px(c.x, c.y, 1, 1, c.c)); }
+    if (faceOn) { OX = GW / 2 - 64; OY = faceY; T(); crumbs.forEach(c => shape(ell(c.x, c.y, .6, .6), c.c, null)); ctx.setTransform(1, 0, 0, 1, 0, 0); }
     drawHand();
     if (!noteEl.hidden) placeNote();
   }
