@@ -200,7 +200,7 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
       <button type="submit" class="send" id="send">건네기</button>
     </div>
   </form>
-  <p class="privacy">적은 고민은 어디에도 저장되지 않아요. 답을 만들 때만 AI가 잠깐 읽고 사라져요. <span style="opacity:.6">v8</span></p>
+  <p class="privacy">적은 고민은 어디에도 저장되지 않아요. 답을 만들 때만 AI가 잠깐 읽고 사라져요. <span style="opacity:.6">v9</span></p>
 </main>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -649,6 +649,20 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     { type: 'joke', look: '킁킁... 이건 고민 냄새가 안 나는데?', say: '야, 이거 그냥 손가락이 키보드 위에서 춤춘 거잖아. 거인 눈은 못 속여.', big: '진짜 고민 생기면 다시 와. 그땐 꼭꼭 씹어 먹어줄게.', taste: '퉤! 아무 맛도 안 나. 이건 고민이 아니라 공기잖아.', stars: 0, title: '장난', chat: ['들켰다 ㅋㅋㅋ', '거인님 눈썰미 무엇', '공기 먹방 ㅋㅋ', '진짜 고민 가져와라'] },
     { type: 'joke', look: '음? 이게 다야? 흔들어도 아무것도 안 나오네.', say: '고민인 줄 알고 침 고였는데 빈 쪽지네. 배고픈 거인 놀리면 못써.', big: '괜찮아, 고민 없는 날도 있는 거지. 그런 날은 그냥 푹 쉬어.', taste: '퉤! 종이 맛만 나. 다음엔 속 꽉 찬 걸로 부탁해.', stars: 0, title: '빈 쪽지', chat: ['빈 쪽지 ㅋㅋㅋㅋ', '거인님 실망한 표정 봐', '고민 없는 날 부럽다', '퉤 소리 찰지다'] }
   ];
+  const LIGHT = [
+    [/배\s*고|배고프|꼬르륵|출출/, { look: '꼬르륵... 방금 그거 내 배 소리 아니다?', say: '배고픈 건 고민이 아니라 신호야. 지금 바로 뭐라도 먹어. 나도 먹을 거니까.', big: '배고플 땐 먹는 게 세상에서 제일 맞는 답이야.', taste: '바삭하고 가벼운 과자 맛. 진짜 밥은 네가 꼭 먹어.', stars: 2, title: '배고픔 간식', chat: ['저도 배고파요ㅠ', '야식 각', '거인님도 배고프대', '치킨 시킵니다'] }],
+    [/졸려|졸리|잠\s*와|잠온|자고\s*싶/, { look: '하암... 쪽지에서 이불 냄새 나.', say: '졸린 건 몸이 쉬라는 거야. 딱 20분만 눈 붙이고 와. 내가 지켜줄게.', big: '잘 자는 것도 공부야. 진짜로.', taste: '말랑말랑 솜사탕 맛. 먹었더니 나도 졸려.', stars: 2, title: '졸음 간식', chat: ['저도 잠와요', '20분 알람 맞춤', '거인님 하품 귀여워', '낮잠 승인'] }],
+    [/심심/, { look: '심심하다고? 나랑 놀자.', say: '심심한 건 여유가 있다는 뜻이지. 산책 한 바퀴 돌거나 안 해본 거 하나 해봐.', big: '심심할 때 떠오른 생각이 제일 재밌더라.', taste: '밍밍한데 은근 계속 손이 가는 뻥튀기 맛.', stars: 1, title: '심심함 간식', chat: ['저랑 놀아요', '심심하면 고민 더 가져와', '뻥튀기 ㅋㅋ', '산책 가즈아'] }],
+    [/피곤|지친|지쳤|힘들다$|기빨/, { look: '어이구, 쪽지가 축 늘어졌네.', say: '오늘 많이 달렸구나. 따뜻한 물 한 잔 마시고 오늘은 일찍 쉬어.', big: '쉬는 것도 실력이야.', taste: '따끈한 호떡 맛. 먹으니까 기운 좀 나지?', stars: 3, title: '피곤 간식', chat: ['오늘 고생했어요', '푹 쉬어요', '호떡 먹고 싶다', '거인님 다정해'] }],
+    [/귀찮/, { look: '귀찮다는 쪽지를 쓴 건 안 귀찮았어?', say: '귀찮을 땐 딱 1분만 해보는 거야. 1분 하고 나면 은근 계속하게 돼.', big: '시작이 제일 귀찮고, 나머지는 덜 귀찮아.', taste: '눅눅한 감자칩 맛. 그래도 먹긴 먹었어.', stars: 2, title: '귀차니즘 간식', chat: ['1분만 해볼게요', '정곡 ㅋㅋㅋ', '저도 귀찮아요', '눅눅 감자칩 ㅋㅋ'] }],
+    [/춥|추워|덥|더워/, { look: '날씨 얘기구나. 거인도 느껴.', say: '날씨는 우리가 못 바꾸니까 옷이랑 음료로 이기자. 따뜻한 거 아니면 시원한 거 하나 챙겨.', big: '계절은 꼭 바뀌어. 이번 날씨도 지나가.', taste: '살얼음 낀 식혜 맛. 아니면 붕어빵 맛.', stars: 2, title: '날씨 간식', chat: ['오늘 진짜 그래요', '식혜 땡긴다', '붕어빵 사러 감', '거인님 패딩 있어요?'] }]
+  ];
+  function lightAnswer(t) {
+    const c = t.replace(/\s+/g, ' ').trim();
+    if (c.length > 20) return null;
+    for (const [re, a] of LIGHT) if (re.test(c)) return { type: 'light', ...a };
+    return null;
+  }
   function looksLikeNonsense(t) {
     const c = t.replace(/\s+/g, '');
     if (c.length < 3) return true;
@@ -658,12 +672,14 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     return false;
   }
   async function askGiant(text) {
-    if (looksLikeNonsense(text)) { await sleep(1200); return JOKES[Math.floor(Math.random() * JOKES.length)]; }
+    const light = lightAnswer(text);
+    if (!light && looksLikeNonsense(text)) { await sleep(1200); return JOKES[Math.floor(Math.random() * JOKES.length)]; }
     const prompt = `너는 대나무숲에 수천 년 동안 산 덩치 크고 먹보인 거인이야. 사람이 고민 쪽지를 건네면 집어 들고 쳐다본 뒤, 자기 생각을 말하고, 세상이 얼마나 넓은지 알려주고, 쪽지를 먹은 다음 고민의 맛을 음식 리뷰처럼 평가해.
 말투: 반말. 웃기면서도 진짜 위로가 되게. 과장되고 능청스러운 먹보 거인 캐릭터로 피식 웃게 만들되, 사람을 놀리거나 고민을 비웃지는 마. 웃음 뒤에 "너 잘하고 있어" 같은 든든한 한마디가 꼭 있어야 해. 이모지와 가운뎃점은 쓰지 마.
-먼저 이 글이 진짜 고민인지 판단해. 고민, 걱정, 속상함, 스트레스, 하소연이면 진짜 고민이야. 아무 의미 없는 글자(ㅁㄴㅇㄹ, asdf), 단순 인사나 테스트(안녕, 테스트, ㅋㅋㅋ), 뜬금없는 질문이나 장난(오늘 점심 뭐 먹지 같은 가벼운 말 제외하고, 1+1은?, 노래 추천해줘), 거인에게 하는 욕이나 시비는 고민이 아니야. 애매하면 진짜 고민으로 쳐.
+먼저 이 글이 진짜 고민인지 판단해. 고민, 걱정, 속상함, 스트레스, 하소연이면 진짜 고민이야. 아무 의미 없는 글자(ㅁㄴㅇㄹ, asdf), 단순 인사나 테스트(안녕, 테스트, ㅋㅋㅋ), 뜬금없는 질문이나 장난(오늘 점심 뭐 먹지 같은 가벼운 말 제외하고, 1+1은?, 노래 추천해줘), 거인에게 하는 욕이나 시비는 고민이 아니야. "배고파", "졸려", "심심해", "피곤해", "월요일 싫다"처럼 짧고 가벼운 일상 투정은 light야. 애매하면 진짜 고민으로 쳐.
+답의 무게는 글의 무게에 맞춰. 가벼운 말에 깊은 고민처럼 상담하지 마.
 아래 JSON 형식으로만 답해:
-{"type": "worry 또는 joke",
+{"type": "worry, light, joke 중 하나",
  "look": "쪽지를 쳐다보며 하는 짧은 혼잣말. 25자 이내. 고민 내용을 살짝 짚으면서 웃기게 (예: 킁킁, 이거 시험 냄새 나는데?)",
  "say": "이 고민에 대한 거인의 생각 2~3문장. 고민의 구체적인 내용을 짚어 마음을 알아주고, 기 살려주는 말과 바로 해볼 만한 작은 행동 하나를 능청스럽게 던져",
  "big": "세상은 넓고 이 고민은 그 안에서 작은 일이라는 걸 느끼게 하는 1~2문장. 우주, 별, 바다, 산, 대나무숲, 수천 년 산 거인의 기억, 개미, 계절 같은 것 중 이 고민에 어울리는 비유를 골라 매번 새롭게. 끝에 살짝 웃긴 반전 하나",
@@ -671,6 +687,7 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
  "stars": 1~5 사이 정수. 맛 별점,
  "title": "먹방 제목에 들어갈 고민 요약 2~8자 (예: 시험 3일 전, 짝사랑, 월요병)",
  "chat": ["먹방 시청자 채팅 4개. 이 고민과 거인의 먹방에 반응하는 웃기고 따뜻한 짧은 댓글, 각 20자 이내"]}
+type이 light면: look은 짧게 맞장구(20자 이내), say는 친구처럼 장난스럽게 받아치는 1문장과 가벼운 제안, big은 짧은 한 문장(우주나 세상 비유 금지, 예: 배고플 땐 먹는 게 세상에서 제일 맞는 답이야), taste는 간식 맛 평가, stars는 1~3, title은 "OO 간식"(예: 배고픔 간식), chat은 공감하는 가벼운 댓글.
 type이 joke면: look은 "킁킁... 이건 고민 냄새가 안 나는데?" 같은 의심, say는 장난인 걸 알아챈 거인의 능청스러운 핀잔 1~2문장(기분 나쁘지 않게, 웃기게), big은 "진짜 고민 생기면 다시 와. 그땐 꼭꼭 씹어 먹어줄게." 같은 말, taste는 한 입 물었다 뱉은 소감(예: 퉤! 아무 맛도 안 나. 이건 고민이 아니라 공기잖아), stars는 0, title은 "장난", chat은 장난을 들킨 상황에 웃는 댓글.
 단, 고민에 자해, 자살, 폭력 피해처럼 위험한 내용이 있으면 장난과 맛 평가 농담은 하지 마. 진지하고 다정하게 공감하고, big에는 "너는 이 넓은 세상에 하나뿐이야" 같은 말과 함께 자살예방 상담전화 109(24시간)나 믿을 만한 사람에게 지금 꼭 이야기하라고 권해. chat은 "같이 있어줄게요", "진짜 힘내요" 같은 응원으로만. 이때 taste는 "혼자 들기엔 너무 무거웠겠다. 같이 나눠 들자." 같은 말로, stars는 0.
 
@@ -683,6 +700,7 @@ type이 joke면: look은 "킁킁... 이건 고민 냄새가 안 나는데?" 같�
       } catch (e) { /* 허락 안 함, 제한 등: 기본 답으로 */ }
     }
     await sleep(1400);
+    if (light) return light;
     return canned[Math.floor(Math.random() * canned.length)];
   }
 
@@ -694,22 +712,24 @@ type이 joke면: look은 "킁킁... 이건 고민 냄새가 안 나는데?" 같�
     lookEl.innerHTML = '흠<span class="dots"></span>'; sayEl.textContent = ''; bigEl.textContent = '';
     const a = await answerP; lastAnswer = a;
     const cap = $('caption'), t = String(a.title || '').slice(0, 12);
-    setTitle(t);
+    setTitle(a.type === 'light' ? '' : t);
+    if (a.type === 'light') ttl.textContent = `거인님 ${t || '간식'} 먹방`;
     lookEl.textContent = ''; bubble.classList.remove('show');
-    cap.textContent = a.type === 'joke'
+    cap.textContent = a.type === 'light'
+      ? `안녕하세요~ 거인이에요! 오늘은 가볍게 ${t || '간식'} 먹방 갑니다!`
+      : a.type === 'joke'
       ? '안녕하세요~ 거인이에요! 오늘 먹방은... 어? 이거 고민 맞아요?'
       : `안녕하세요~ 거인이에요! 오늘 먹방은 ${t ? t + ' ' : ''}고민입니다! 맛있게 먹겠습니다! 좋아요 구독 부탁드려요!`;
     cap.classList.add('show');
     await sleep(reduce ? 1200 : 3200);
     cap.classList.remove('show'); bubble.classList.add('show');
-    setTitle(String(a.title || '').slice(0, 12));
     if (Array.isArray(a.chat)) chatQueue = a.chat.slice(0, 4).map(String);
     await typeInto(lookEl, String(a.look || '흠...'), 30);
     await sleep(350);
     await typeInto(sayEl, String(a.say || ''));
     await sleep(500);
     await typeInto(bigEl, String(a.big || ''), 30);
-    eatBtn.textContent = a.type === 'joke' ? '먹어봐 그래도' : '꿀꺽 먹어줘';
+    eatBtn.textContent = a.type === 'joke' ? '먹어봐 그래도' : a.type === 'light' ? '간식으로 먹어줘' : '꿀꺽 먹어줘';
     eatBtn.hidden = false; eatBtn.focus({ preventScroll: true });
   }
 
