@@ -13,13 +13,13 @@
   font-display: swap;
   src: url("PretendardVariable.woff2") format("woff2-variations");
 }
-/* 레이아웃: 깨끗한 연회색 한 화면. 가운데 큰 영문 제목과 쪽지 입력칸, 건네면 화면 전체가 거인 무대가 됨. 연회색 단일 테마 */
+/* 레이아웃: 안개 낀 대나무숲 한 화면(배경 캔버스). 가운데 큰 영문 제목과 쪽지 입력칸, 건네면 화면 전체가 거인 무대가 됨. 연회색 단일 테마 */
 :root {
-  --bg: #ebebe9;
-  --paper: #fbfbfa;
-  --ink: #1d1d1c;
-  --muted: #7c7c79;
-  --line: #d3d3d0;
+  --bg: #e6ede2;
+  --paper: rgba(252,253,250,.92);
+  --ink: #1b2a1f;
+  --muted: #5f7364;
+  --line: #c7d4c2;
   --note: #f6f3e8;
   --font: "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   color-scheme: light;
@@ -28,7 +28,9 @@
 html, body { height: 100%; background: var(--bg); color: var(--ink); }
 body { font-family: var(--font); font-size: 15px; line-height: 1.6; overflow-x: hidden; }
 
+#forest { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; transition: opacity .4s; }
 .intro {
+  position: relative; z-index: 1;
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -50,6 +52,7 @@ h1 {
   line-height: .95;
   letter-spacing: -.035em;
 }
+.forest-cap { margin: -14px 0 0; font-size: 14px; color: var(--muted); font-weight: 500; }
 .sub { margin: 0; font-size: 18px; color: var(--muted); font-weight: 500; }
 .sub .back { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
 form { display: flex; flex-direction: column; gap: 10px; }
@@ -66,7 +69,8 @@ textarea {
   border-radius: 12px;
   padding: 16px 18px;
 }
-textarea::placeholder { color: #a5a5a1; }
+textarea::placeholder { color: #93a294; }
+textarea { box-shadow: 0 6px 24px rgba(40,70,40,.08); }
 textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .hint { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .hint kbd { font: inherit; font-weight: 600; color: var(--ink); }
@@ -188,9 +192,11 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
 </head>
 <body>
 
+<canvas id="forest" aria-hidden="true"></canvas>
 <main class="intro" id="intro">
   <span class="brand">EMPTY CHAIR</span>
   <h1>TELL ME<br>YOUR STORY</h1>
+  <p class="forest-cap">대나무숲에 대고 외쳐봐. 여기선 아무도 몰라.</p>
   <p class="sub" id="sub">네 고민을 말해봐.</p>
   <form id="form">
     <label for="worry" class="brand" style="letter-spacing:.08em">고민 쪽지</label>
@@ -200,7 +206,7 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
       <button type="submit" class="send" id="send">건네기</button>
     </div>
   </form>
-  <p class="privacy">적은 고민은 어디에도 저장되지 않아요. 답을 만들 때만 AI가 잠깐 읽고 사라져요. <span style="opacity:.6">v9</span></p>
+  <p class="privacy">적은 고민은 어디에도 저장되지 않아요. 답을 만들 때만 AI가 잠깐 읽고 사라져요. <span style="opacity:.6">v10</span></p>
 </main>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -671,6 +677,82 @@ textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); ou
     if (/(.)\1{4,}/.test(c)) return true;                             // 같은 글자 반복
     return false;
   }
+  // ---------- AI 없이 글을 보고 답 고르기 ----------
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const DANGER = /죽고\s*싶|자살|자해|사라지고\s*싶|살기\s*싫|없어지고\s*싶|맞았|때려|폭행|학대/;
+  const SAFE = { type: 'worry', look: '...이건 꼭꼭 씹을 게 아니라 같이 들어야 하는 거네.', say: '여기까지 와서 말해줘서 정말 고마워. 지금 많이 힘들지. 혼자 버티지 말고, 지금 바로 믿을 만한 사람한테 이 쪽지 내용을 그대로 보여줘.', big: '너는 이 넓은 세상에 하나뿐이야. 자살예방 상담전화 109(24시간)에 지금 전화하면 누군가 바로 들어줘.', taste: '혼자 들기엔 너무 무거웠겠다. 같이 나눠 들자.', stars: 0, title: '같이 드는', chat: ['같이 있어줄게요', '진짜 힘내요', '109 꼭 전화해요', '여기 다 네 편이야'] };
+  const TOPICS = [
+    { key: /시험|중간|기말|퀴즈|성적|학점|공부|과제|레포트|리포트|발표|팀플/, word: m => m, title: '시험기간',
+      look: ['킁킁, 이거 {w} 냄새 나는데?', '{w} 맛이 진하게 나네.', '오호, {w} 쪽지구나.'],
+      shortSay: ['{w} 앞에선 다 쫄려. 딱 한 페이지만 펴자.', '{w} 생각만 해도 배 아프지. 10분만 해보고 와.'],
+      say: ['{w} 때문에 머리 아프구나. 다 하려고 하면 하나도 못 해. 오늘은 제일 점수 큰 거 하나만 골라서 그것만 끝내.', '{w} 앞두고 이러는 거 너만 그런 거 아니야. 타이머 25분 맞추고 딱 한 챕터만 해봐. 끝나면 나한테 자랑해.'],
+      big: ['내가 이 숲에서 시험기간을 천 번은 봤는데, 끝나고 나면 다들 그때 왜 그렇게 떨었나 해. 너도 그럴 거야.', '이번 {w}은 네 인생 전체로 치면 대나무 마디 하나야. 다음 마디는 또 자라.'],
+      taste: ['밤샘 커피 맛. 쓴데 묘하게 각성된다.', '벼락치기 컵라면 맛. 그래도 배는 든든해.'], chat: ['저도 시험기간이에요', '25분 타이머 맞춤', '같이 공부해요', '{w} 망하지 마요'] },
+    { key: /짝사랑|좋아하는\s*사람|연애|남친|여친|남자친구|여자친구|헤어|이별|썸|고백|차였|연락/, word: m => m, title: '연애',
+      look: ['어머, 이거 {w} 얘기잖아.', '쪽지에서 두근거리는 소리 나.', '흠, {w}이라... 달달하면서 짜네.'],
+      shortSay: ['{w}은 원래 사람을 바보로 만들어. 정상이야.', '{w} 때문에 잠 못 자는 거 다 알아.'],
+      say: ['{w} 때문에 마음이 롤러코스터 탔구나. 상대 마음은 우리가 못 정하지만, 너를 아끼는 건 네가 정할 수 있어. 오늘은 너한테 맛있는 거 하나 사줘.', '{w}은 머리로 안 풀리는 문제야. 친구 한 명한테 다 털어놓고 실컷 수다 떨어. 그게 제일 빨라.'],
+      big: ['세상엔 사람이 80억 명이야. 너한테 딱 맞는 사람이 그중에 없을 리가 없어.', '계절이 바뀌듯 마음도 바뀌어. 지금 이 마음도 언젠가 추억 맛이 날 거야.'],
+      taste: ['딸기 사탕인 줄 알았는데 끝맛이 짭짤해. 눈물 맛인가.', '달고나 맛. 달다가 살짝 쓰다.'], chat: ['아 설렌다', '연애 고민 공감', '너 진짜 괜찮은 사람이야', '수다 떨 친구 여기 있음'] },
+    { key: /친구|동기|선배|후배|룸메|인간관계|무리|따돌|소외|눈치/, word: m => m, title: '인간관계',
+      look: ['{w} 얘기구나. 사람 일이 제일 어렵지.', '이 쪽지 좀 복잡한 맛이 나네.'],
+      shortSay: ['{w} 일은 원래 꼬였다 풀렸다 해.', '{w} 때문에 신경 쓰였구나.'],
+      say: ['{w} 때문에 마음 쓰였구나. 모든 사람이랑 다 잘 지낼 필요는 없어. 너랑 편한 사람 한 명한테 먼저 연락해봐.', '{w}이랑 뭔가 껄끄러우면 혼자 상상으로 키우지 말고, 짧게 한 마디 먼저 건네봐. 생각보다 상대도 똑같이 신경 쓰고 있을 수 있어.'],
+      big: ['숲에 대나무가 수만 그루인데 다 똑같이 자라진 않아. 사람도 다 맞을 순 없어.', '너를 좋아하는 사람은 생각보다 많아. 지금 안 보일 뿐이야.'],
+      taste: ['떡볶이 맛. 맵지만 같이 먹으면 맛있지.', '쫀득한 젤리 맛. 질긴데 씹다 보면 풀려.'], chat: ['인간관계 어렵다', '먼저 연락 화이팅', '저랑 친구해요', '다 맞을 순 없지'] },
+    { key: /엄마|아빠|부모|가족|동생|언니|오빠|누나|형|집/, word: m => m, title: '가족',
+      look: ['{w} 얘기네. 제일 가까워서 제일 어렵지.'],
+      shortSay: ['{w} 일은 마음이 더 쓰이지.', '{w} 때문에 속상했구나.'],
+      say: ['{w}이라 더 서운하고 더 신경 쓰이는 거야. 오늘 당장 풀려고 하지 말고, 마음 가라앉으면 짧게 진심 한 줄만 보내봐.', '{w}이랑 부딪히는 건 그만큼 가깝다는 뜻이기도 해. 일단 오늘은 네 방에서 좋아하는 거 하면서 쉬어.'],
+      big: ['수천 년 살아보니 가족 싸움은 대부분 밥 한 끼로 끝나더라.', '같은 집에 살아도 다들 각자 고민을 들고 있어. 너만 그런 거 아니야.'],
+      taste: ['집밥 된장찌개 맛. 짜증나다가도 결국 생각나.', '김치 맛. 맵고 익숙해.'], chat: ['가족이 제일 어려워', '집밥 먹고 싶다', '너 잘하고 있어', '토닥토닥'] },
+    { key: /돈|용돈|알바|월세|카드값|생활비|통장|적자/, word: m => m, title: '텅장',
+      look: ['킁킁, {w} 걱정 냄새가 나.', '이 쪽지 지갑처럼 가볍네.'],
+      shortSay: ['{w} 걱정은 다들 해. 너만 그런 거 아니야.', '{w} 없으면 서럽지.'],
+      say: ['{w} 때문에 마음이 쪼그라들었구나. 이번 주에 꼭 써야 하는 것만 적어보고, 나머지는 다음 주로 미뤄봐. 숫자로 보면 덜 무서워.', '{w} 걱정은 머릿속에 있을 때 제일 커. 지금 통장 한 번 딱 보고, 이번 달 계획 세 줄만 써봐.'],
+      big: ['나는 수천 년 동안 돈 한 푼 없이 살았는데 이렇게 덩치가 커. 너도 괜찮을 거야.', '지금 빈 지갑은 나중에 웃으면서 할 얘기가 될 거야.'],
+      taste: ['편의점 삼각김밥 맛. 소박한데 든든해.', '천 원짜리 붕어빵 맛. 싸지만 맛있어.'], chat: ['저도 텅장이에요', '삼각김밥 동지', '이번 달 버티자', '거인님 짠내 공감'] },
+    { key: /취업|취준|면접|자소서|인턴|진로|전공|졸업|미래|불안/, word: m => m, title: '앞날',
+      look: ['{w}이라... 묵직하네.', '이 쪽지 꽤 먼 데까지 생각했구나.'],
+      shortSay: ['{w} 생각하면 막막하지. 오늘 할 거 하나만 하자.', '{w}은 원래 다 안 보여. 정상이야.'],
+      say: ['{w} 생각에 막막하구나. 미래 전체를 한 번에 보려고 하면 다 흐려. 이번 주에 할 수 있는 거 딱 하나만 정해서 해봐.', '{w} 때문에 불안한 건 그만큼 잘하고 싶어서야. 오늘은 네가 지금까지 해온 거 세 개만 적어봐. 생각보다 많이 왔어.'],
+      big: ['대나무는 4년 동안 땅속에서 뿌리만 키우다가 어느 날 하루에 한 뼘씩 자라. 지금 너도 뿌리 키우는 중이야.', '별빛도 여기 오기까지 몇 천 년 걸려. 네 길도 천천히 와도 돼.'],
+      taste: ['아직 덜 익은 감 맛. 시간 지나면 달아질 거야.', '숙성 중인 김치 맛. 기다리면 맛있어져.'], chat: ['취준생 화이팅', '뿌리 키우는 중', '저도 불안해요', '너 잘 될 거야'] },
+    { key: /외모|살|다이어트|얼굴|몸무게|못생|키/, word: m => m, title: '거울',
+      look: ['{w} 얘기구나. 거울 보다 왔어?'],
+      shortSay: ['{w} 신경 쓰이는 날 있지. 근데 너 괜찮아.', '거인 눈엔 다 귀여워.'],
+      say: ['{w} 때문에 속상했구나. 남들은 생각보다 네 {w}에 관심 없어. 오늘은 네가 좋아하는 옷 입고 산책 한 바퀴 해.', '{w}에 신경 쓰는 마음 알아. 근데 너를 좋아하는 사람들은 그런 거 보고 좋아하는 게 아니야.'],
+      big: ['나 봐. 이렇게 크고 모자 쓴 거인도 잘 살아.', '세상에 똑같이 생긴 대나무는 하나도 없어. 너도 하나뿐이라 좋은 거야.'],
+      taste: ['마카롱 맛. 모양 상관없이 맛있어.', '못생긴 귤 맛. 근데 제일 달아.'], chat: ['너 예뻐', '못생긴 귤이 제일 달다', '거인님 모자 귀여워', '오늘 산책 가요'] }
+  ];
+  const GENERAL = {
+    look: ['흠... 어디 보자.', '킁킁, 이건 무슨 맛일까.', '오호, 이거 꽤 묵직한데?'],
+    shortSay: ['그런 날 있지. 일단 물 한 잔 마셔.', '음, 그랬구나. 오늘은 너무 깊게 생각하지 마.', '알겠어, 이건 내가 먹어줄게.'],
+    say: ['혼자 꽤 오래 들고 있었구나. 이렇게 꺼내놓은 것만으로도 벌써 반은 내려놓은 거야. 오늘은 제일 쉬운 거 하나만 하고 푹 자.', '그런 마음 드는 거 하나도 이상하지 않아. 걱정되는 걸 종이에 다 적고, 내가 바꿀 수 있는 것만 골라봐.'],
+    big: ['나는 이 숲에서 대나무가 삼천 번 자라는 걸 봤어. 그동안 들고 온 고민은 전부 지나갔고, 네 것도 그럴 거야.', '바다는 하루에 파도를 수만 번 치는데 똑같은 파도가 없대. 오늘 네 고민도 그 파도 하나야.'],
+    shortBig: ['오늘은 여기까지만 걱정해도 돼.', '내일의 너는 생각보다 잘해.'],
+    taste: ['첫맛은 좀 쓴데 끝맛이 은근 달아.', '짭짤하고 든든하다. 밥 한 공기 뚝딱할 맛.'], chat: ['토닥토닥', '오늘도 수고했어요', '거인님 위로 장인', '고민 먹방 힐링'] };
+  function composeAnswer(text) {
+    const t = text.trim();
+    if (DANGER.test(t)) return SAFE;
+    const short = t.replace(/\s+/g, '').length <= 15;
+    let topic = null, w = '';
+    for (const tp of TOPICS) { const m = t.match(tp.key); if (m) { topic = tp; w = m[0]; break; } }
+    const src = topic || GENERAL;
+    const f = s => s.replace(/\{w\}/g, w || '이거');
+    const a = {
+      type: short ? 'light' : 'worry',
+      look: f(pick(src.look)),
+      say: f(pick(short ? src.shortSay : src.say)),
+      big: f(short ? pick(GENERAL.shortBig) : pick(src.big)),
+      taste: f(pick(src.taste)),
+      stars: short ? 2 : 3 + Math.floor(Math.random() * 2),
+      title: topic ? topic.title : (short ? '한입' : '묵직한'),
+      chat: src.chat.map(f)
+    };
+    if (short) a.title = (topic ? topic.title : '한입') + ' 간식';
+    return a;
+  }
   async function askGiant(text) {
     const light = lightAnswer(text);
     if (!light && looksLikeNonsense(text)) { await sleep(1200); return JOKES[Math.floor(Math.random() * JOKES.length)]; }
@@ -701,7 +783,7 @@ type이 joke면: look은 "킁킁... 이건 고민 냄새가 안 나는데?" 같�
     }
     await sleep(1400);
     if (light) return light;
-    return canned[Math.floor(Math.random() * canned.length)];
+    return composeAnswer(text);
   }
 
   // ---------- 흐름 ----------
@@ -788,6 +870,80 @@ type이 joke면: look은 "킁킁... 이건 고민 냄새가 안 나는데?" 같�
   ta.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); give(); }
   });
+})();
+</script>
+<script>
+(() => {
+  // ---------- 첫 화면 대나무숲 배경 ----------
+  const fc = document.getElementById('forest'), g = fc.getContext('2d');
+  const reduceF = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, stalks = [], leaves = [];
+  let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  function build() {
+    const d = window.devicePixelRatio || 1;
+    W = innerWidth; H = innerHeight; fc.width = W * d; fc.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    seed = 11; stalks = [];
+    const layers = [
+      { n: Math.ceil(W / 46), w: [5, 9], col: '#c9d6c2', node: '#b7c7ae', a: .9, sway: .4 },
+      { n: Math.ceil(W / 90), w: [9, 15], col: '#9fb895', node: '#86a17b', a: .95, sway: .7 },
+      { n: Math.ceil(W / 220), w: [16, 26], col: '#6f9461', node: '#577a4b', a: 1, sway: 1 }
+    ];
+    layers.forEach((L, li) => {
+      for (let i = 0; i < L.n; i++) {
+        let x = rnd() * W;
+        if (li === 2 && Math.abs(x - W / 2) < Math.min(340, W * .3)) x = x < W / 2 ? Math.max(8, x - W * .25) : Math.min(W - 8, x + W * .25);   // 가운데 글자 자리는 비움
+        const w = L.w[0] + rnd() * (L.w[1] - L.w[0]);
+        const nodes = []; for (let y = H - rnd() * 60; y > -40; y -= 70 + rnd() * 60) nodes.push(y);
+        const lv = []; nodes.forEach(y => { if (rnd() > .55) lv.push({ y, dir: rnd() > .5 ? 1 : -1, len: 18 + rnd() * 26 + li * 8 }); });
+        stalks.push({ x, w, ...L, nodes, lv, ph: rnd() * 6.28, li });
+      }
+    });
+    leaves = Array.from({ length: Math.ceil(W / 160) }, () => ({ x: rnd() * W, y: rnd() * H, s: .5 + rnd(), v: 12 + rnd() * 18, ph: rnd() * 6.28 }));
+  }
+  function leaf(x, y, len, ang, col) {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * .5, -len * .18, len, 0); g.quadraticCurveTo(len * .5, len * .18, 0, 0);
+    g.fillStyle = col; g.fill(); g.restore();
+  }
+  function draw(t) {
+    g.clearRect(0, 0, W, H);
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#eef3ea'); sky.addColorStop(1, '#dfe8da');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    stalks.forEach(s => {
+      const sw = reduceF ? 0 : Math.sin(t * .6 + s.ph) * 3 * s.sway;
+      g.globalAlpha = s.a;
+      g.beginPath(); g.moveTo(s.x, H + 10); g.quadraticCurveTo(s.x + sw * .3, H / 2, s.x + sw, -20);
+      g.lineWidth = s.w; g.strokeStyle = s.col; g.lineCap = 'butt'; g.stroke();
+      s.nodes.forEach(y => {
+        const k = 1 - y / H, xo = s.x + sw * k * k;
+        g.fillStyle = s.node; g.fillRect(xo - s.w / 2 - 1, y, s.w + 2, Math.max(2, s.w * .22));
+      });
+      s.lv.forEach(l => {
+        const k = 1 - l.y / H, xo = s.x + sw * k * k;
+        for (let j = 0; j < 3; j++) leaf(xo, l.y + 2, l.len * (1 - j * .18), (l.dir > 0 ? 0.35 : Math.PI - 0.35) + l.dir * (j * .35 + Math.sin(t + s.ph + j) * .05), s.node);
+      });
+    });
+    g.globalAlpha = 1;
+    // 안개
+    const mist = g.createRadialGradient(W / 2, H * .5, 40, W / 2, H * .5, Math.max(W, H) * .55);
+    mist.addColorStop(0, 'rgba(238,243,234,.85)'); mist.addColorStop(.55, 'rgba(238,243,234,.35)'); mist.addColorStop(1, 'rgba(238,243,234,0)');
+    g.fillStyle = mist; g.fillRect(0, 0, W, H);
+    // 떨어지는 잎
+    leaves.forEach(l => {
+      if (!reduceF) { l.y += l.v / 60; l.x += Math.sin(t + l.ph) * .4; if (l.y > H + 20) { l.y = -20; l.x = Math.random() * W; } }
+      leaf(l.x, l.y, 14 * l.s, Math.sin(t * .8 + l.ph) * .8 + .6, '#7fa271');
+    });
+  }
+  build(); addEventListener('resize', build);
+  const intro = document.getElementById('intro');
+  (function loop(now) {
+    const away = intro.classList.contains('away');
+    fc.style.opacity = away ? '0' : '1';
+    if (!away || fc.dataset.f !== '0') draw(now / 1000);
+    fc.dataset.f = away ? '0' : '1';
+    requestAnimationFrame(loop);
+  })(performance.now());
 })();
 </script>
 </body>
